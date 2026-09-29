@@ -20,7 +20,7 @@ export default function BlogPage() {
     <main id="main-content">
       <section className="page-hero journal-hero"><div className="container page-hero__grid"><div><p className="eyebrow">The TFK journal</p><h1>Useful ideas for the <em>week you’re in.</em></h1></div><div><p>Planned, educational reads about building consistency—without perfectionism, scare tactics, or promises of specific results.</p><span className="draft-label">Planned editorial content</span></div></div></section>
       <section className="section blog-section"><div className="container">
-        <div className="blog-filters" aria-label="Article categories"><span>Browse:</span>{['All', 'Progress', 'Nutrition', 'Habits', 'Check-ins', 'Future topics'].map((item, index) => <span className={index === 0 ? 'is-active' : ''} key={item}>{item}</span>)}</div>
+        <div className="blog-topics" aria-label="Article topics"><span>Topics:</span><ul>{['Progress', 'Nutrition', 'Habits', 'Check-ins', 'Future topics'].map((item) => <li key={item}>{item}</li>)}</ul></div>
         <div className="post-grid">
           {posts.map((post, index) => <article className={`post-card post-card--${post.tone}${post.featured ? ' post-card--featured' : ''}`} key={post.title}><div className="post-card__art" aria-hidden="true"><span>{String(index + 1).padStart(2, '0')}</span><i /><i /></div><div className="post-card__content"><div className="post-meta"><span>{post.category}</span><small>{post.time} read</small></div><h2>{post.title}</h2><p>{post.summary}</p><span className="post-soon">Article coming soon <ArrowRight /></span></div></article>)}
         </div>

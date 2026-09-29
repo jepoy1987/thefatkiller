@@ -338,10 +338,10 @@ em { color: var(--orange); font-style: normal; }
 .faq-list details p { max-width: 650px; padding-right: 3rem; color: var(--ink-soft); font-size: .88rem; }
 .draft-label { display: inline-block; padding: .4rem .65rem; background: #e5dace; color: var(--red); font-size: .6rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .blog-section { padding-top: 3rem; }
-.blog-filters { margin-bottom: 2.5rem; padding-bottom: 1rem; display: flex; flex-wrap: wrap; gap: .6rem; border-bottom: 1px solid var(--line); }
-.blog-filters span { padding: .4rem .75rem; font-size: .7rem; font-weight: 700; }
-.blog-filters span:first-child { padding-left: 0; color: #8c867e; text-transform: uppercase; letter-spacing: .1em; }
-.blog-filters .is-active { background: var(--ink); color: var(--white); }
+.blog-topics { margin-bottom: 2.5rem; padding-bottom: 1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .8rem; border-bottom: 1px solid var(--line); }
+.blog-topics > span { color: #8c867e; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.blog-topics ul { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; list-style: none; }
+.blog-topics li { color: var(--ink-soft); font-size: .7rem; font-weight: 700; }
 .post-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
 .post-card { min-height: 330px; display: grid; grid-template-columns: .42fr .58fr; border: 1px solid var(--line); background: var(--white); }
 .post-card--featured { grid-column: 1 / -1; min-height: 390px; grid-template-columns: 1fr 1fr; }
