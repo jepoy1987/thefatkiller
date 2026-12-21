@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { CtaBand } from '../components/cta-band';
-import { ArrowRight, ArrowUpRight, Check, Spark } from '../components/icons';
+import { ArrowRight, ArrowUpRight, Check } from '../components/icons';
 import { MedicalNote } from '../components/medical-note';
-import { CoachingPreview, DailyPlanPreview, GlpPreview, InsightPreview, NutritionPreview, ProgressPreview } from '../components/product-previews';
+import { CoachingPreview, GlpPreview, InsightPreview, NutritionPreview, ProgressPreview } from '../components/product-previews';
 import { SectionHeading } from '../components/section-heading';
 
 export const metadata: Metadata = {
@@ -11,36 +12,41 @@ export const metadata: Metadata = {
   description: 'Use the Today Dashboard to track daily progress and understand what is working across nutrition, water, habits, check-ins, and weight.',
 };
 
-const benefits = ['Know what to do today', 'Track daily progress', 'Understand what is working'];
+const programs = [
+  ['Lose', 'Set a weight goal and use your meal and water logs to get to know your daily routine.'],
+  ['Transition', 'Review your check-ins as your goals change. Choose the habits you want to carry forward.'],
+  ['Thrive', 'Keep a weekly rhythm. Look back at your progress and make space for what works in busy weeks.'],
+];
 
 export default function HomePage() {
   return (
     <main id="main-content">
-      <section className="hero">
-        <div className="hero__texture" aria-hidden="true" />
-        <div className="container hero__grid">
-          <div className="hero__copy">
-            <p className="eyebrow">Your day, brought into focus</p>
-            <h1>Know what to do <em>today.</em></h1>
-            <p className="hero__body">The TFK Today Dashboard keeps nutrition, water, habits, check-ins, weight, and progress together—so you can act on today and see what is working over time.</p>
-            <div className="hero__actions">
-              <a className="button button--large" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
-              <Link className="button button--outline button--large" href="/features">Explore Features</Link>
-            </div>
-            <div className="hero__benefits">
-              {benefits.map((benefit) => <span key={benefit}><i><Check /></i>{benefit}</span>)}
-            </div>
+      <section className="training">
+        <Image src="/training.jpg" alt="" fill priority sizes="(max-width: 700px) 100vw, 54vw" />
+        <div className="container">
+          <p className="eyebrow">TFK / Fitness &amp; wellness</p>
+          <h1>Own your<br /><em>everyday.</em></h1>
+          <p className="training-intro">From your first meal log to your next milestone, the Today Dashboard brings nutrition, habits and progress together.</p>
+          <div className="training-links">
+            <a className="button" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
+            <a className="button" href="#programs">Explore programs ↓</a>
           </div>
-          <div className="hero__product"><div className="orange-orbit" aria-hidden="true" /><DailyPlanPreview /><p className="floating-note"><Spark /> Built around your real week</p></div>
         </div>
       </section>
 
-      <section className="manifesto section">
-        <div className="container manifesto__grid">
-          <p className="manifesto__index">01 / THE SYSTEM</p>
-          <p className="manifesto__statement">Your Today Dashboard turns daily tracking into a clear next step—not another list to manage.</p>
-          <p className="manifesto__body">Create your account, complete onboarding, and bring the essentials into one place so you can spend less time wondering and more time doing.</p>
+      <section id="programs" className="container">
+        <p className="eyebrow">The TFK programs</p>
+        <h2>Find your phase.</h2>
+        <div className="phases">
+          {programs.map(([name, description], index) => (
+            <article key={name}>
+              <span aria-hidden="true">/ 0{index + 1}</span>
+              <h3>{name}</h3>
+              <p>{description}</p>
+            </article>
+          ))}
         </div>
+        <Link className="inline-link" href="/features">Explore Features <ArrowRight /></Link>
       </section>
 
       <section className="section section--cream">
@@ -89,6 +95,8 @@ export default function HomePage() {
           <div className="split-copy">
             <p className="section-number">COMING SOON</p>
             <SectionHeading eyebrow="Future Expansion · GLP-1 journal" title="Planned tracking—not treatment decisions." body="A GLP-1 journal is planned as an optional future expansion for recording personal observations. Medication tracking does not replace advice from a qualified healthcare professional." />
+            <h3 className="education">Understanding peptides</h3>
+            <p>Peptides are short chains of amino acids. GLP-1 is a peptide hormone. Some prescription medicines mimic its activity. Ask a licensed clinician about approved uses, side effects and interactions before considering any treatment.</p>
             <MedicalNote />
           </div>
           <GlpPreview />
