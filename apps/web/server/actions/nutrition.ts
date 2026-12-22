@@ -31,5 +31,19 @@ export async function createSavedMeal(data:FormData){const parsed=savedMealSchem
 export async function logSavedMeal(data:FormData){const supabase=(await createClient());await requireUser(supabase);const {error}=await replay(data,'saved_meal',{id:formValue(data,'id'),meal_type:formValue(data,'meal_type'),logged_at:loggedAt(data,formValue(data,'logged_at'))});if(error)fail(data,'Meal could not be logged.');finish(data,'Meal logged.');}
 export async function updateSavedMeal(data:FormData){const parsed=savedMealDetailsSchema.safeParse({id:formValue(data,'id'),name:formValue(data,'name'),description:formValue(data,'description')});if(!parsed.success)fail(data,parsed.error.issues[0]?.message??'Invalid meal.');const supabase=(await createClient());await requireUser(supabase);const input=parsed.data!;const {error}=await supabase.from('saved_meals').update({name:input.name,description:input.description||null}).eq('id',input.id);if(error)fail(data,'Meal could not be updated.');finish(data,'Meal updated.');}
 export async function deleteSavedMeal(data:FormData){const supabase=(await createClient());await requireUser(supabase);const {error}=await supabase.from('saved_meals').delete().eq('id',formValue(data,'id'));if(error)fail(data,'Meal could not be deleted.');finish(data,'Meal deleted.');}
-export async function logWater(data:FormData){const parsed=waterLogSchema.safeParse({amount:formValue(data,'amount'),unit_system:formValue(data,'unit_system'),logged_at:formValue(data,'logged_at')});if(!parsed.success)fail(data,parsed.error.issues[0]?.message??'Invalid water amount.');const supabase=(await createClient());await requireUser(supabase);const input=parsed.data!;const {error}=await replay(data,'water_log',{amount_ml:waterToMilliliters(input.amount,input.unit_system),logged_at:loggedAt(data,input.logged_at)});if(error)fail(data,'Water could not be added.');finish(data,'Water added.');}
+// Return a confirmed write result without streaming a same-route redirect.
+export async function confirmWater(data:FormData){
+ const parsed=waterLogSchema.safeParse({amount:formValue(data,'amount'),unit_system:formValue(data,'unit_system'),logged_at:formValue(data,'logged_at')});
+ if(!parsed.success)return {ok:false as const,message:parsed.error.issues[0]?.message??'Invalid water amount.'};
+ const supabase=await createClient();await requireUser(supabase);
+ const input=parsed.data;
+ const {error}=await replay(data,'water_log',{amount_ml:waterToMilliliters(input.amount,input.unit_system),logged_at:loggedAt(data,input.logged_at)});
+ if(error)return {ok:false as const,message:'Water could not be added.'};
+ return {ok:true as const,href:`${pathFor(data)}&message=${encodeURIComponent('Water added.')}`};
+}
+export async function logWater(data:FormData){
+ const result=await confirmWater(data);
+ if(!result.ok)fail(data,result.message);
+ finish(data,'Water added.');
+}
 export async function deleteWaterLog(data:FormData){const supabase=(await createClient());await requireUser(supabase);const {error}=await supabase.from('water_logs').delete().eq('id',formValue(data,'id'));if(error)fail(data,'Water could not be deleted.');finish(data,'Water deleted.');}
