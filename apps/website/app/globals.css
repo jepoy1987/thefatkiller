@@ -535,3 +535,80 @@ em { color: var(--orange); font-style: normal; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Fitness campaign */
+:root {
+  --ink: #101110;
+  --paper: #fafaf5;
+  --cream: #f0f1e9;
+  --orange-dark: #a93709;
+  --lime: #c1ff38;
+}
+.site-header .brand__mark, .training em { color: var(--lime); }
+.site-header .button, .training .button { background: var(--ink); border-color: var(--ink); color: white; }
+.site-header .button:hover, .training .button:hover { background: var(--orange-dark); }
+:is(a, button, input, summary):focus-visible {
+  outline: 3px solid black;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px white;
+}
+.training {
+  position: relative;
+  isolation: isolate;
+  background: #0e100f;
+  color: var(--paper);
+  padding-block: clamp(70px, 8vw, 130px);
+}
+.training img {
+  left: auto !important;
+  width: 54% !important;
+  object-fit: cover;
+  object-position: center 4%;
+  mask-image: linear-gradient(to right, transparent, black 44%);
+  z-index: -1;
+}
+.training .eyebrow { color: var(--paper); }
+.training .eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 34px;
+  border-top: 4px solid #ff6726;
+  vertical-align: middle;
+  margin-right: 12px;
+}
+.training h1, #programs :is(h2,h3) {
+  font-weight: 950;
+  letter-spacing: -.065em;
+  line-height: .92;
+  margin: 0;
+}
+.training h1 { font-size: min(8.6vw, 116px); }
+.training-intro { max-width: min(440px, 46%); margin-block: 28px; font-size: 1.125rem; }
+.training-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.training-links .button:first-child { background: var(--lime); color: black; border-color: var(--lime); }
+.training-links .button:last-child { border-color: #aaa; }
+.training-links .button:hover { background: white; color: black; }
+#programs { padding-block: clamp(48px, 6vw, 88px); }
+#programs h2 { font-size: clamp(2.6rem, 5vw, 5rem); text-transform: none; }
+.phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-block: 32px; }
+.phases article { padding: clamp(20px, 2.5vw, 36px); background: var(--lime); color: black; }
+.phases article:nth-child(2) { background: #ff702e; }
+.phases article:last-child { background: var(--ink); color: white; }
+.phases span { font-weight: 800; letter-spacing: .12em; }
+.phases h3 { font-size: clamp(2rem, 4vw, 3.75rem); padding-block: 44px 18px; }
+.phases p { margin: 0; }
+.education { margin: 2rem 0 1rem; font-size: 1.65rem; }
+@media (max-width: 700px) {
+  .training { padding: 56px 0 72vw; }
+  .training img {
+    width: 100% !important;
+    height: 82vw !important;
+    top: auto !important;
+    mask-image: linear-gradient(transparent, black 30%);
+  }
+  .training h1 { font-size: 15vw; }
+  .training-intro { max-width: 100%; font-size: 1rem; }
+  .training-links .button { flex-grow: 1; padding-inline: 10px; font-size: .84rem; }
+  .phases { grid-template-columns: 1fr; }
+  .phases h3 { padding-top: 24px; font-size: 2.8rem; }
+}

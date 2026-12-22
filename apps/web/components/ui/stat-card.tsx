@@ -1,6 +1,26 @@
-import type { ReactNode } from 'react';
 import { Card } from './card';
 
-export function StatCard({ label, value, helper, accent }: { label: string; value: string; helper?: string; accent?: ReactNode }) {
-  return <Card className="overflow-hidden p-5"><div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold text-muted-foreground">{label}</p>{accent}</div><p className="mt-3 text-2xl font-bold tracking-tight">{value}</p><div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full w-0 rounded-full bg-primary" /></div>{helper ? <p className="mt-3 text-xs leading-5 text-muted-foreground">{helper}</p> : null}</Card>;
+type StatCardProps = {
+  label: string;
+  value: string;
+  helper: string;
+  progress: number | null;
+};
+
+export function StatCard({ label, value, helper, progress }: StatCardProps) {
+  return (
+    <Card className="min-w-0 p-5 tabular-nums">
+      <h3 className="text-sm font-semibold text-muted-foreground">{label}</h3>
+      <p className="mt-2 break-words text-2xl font-bold tracking-tight">{value}</p>
+      {progress !== null && (
+        <div aria-hidden="true" className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+          <div
+            className={progress > 1 ? 'h-full bg-orange-700' : 'h-full bg-green-700'}
+            style={{ width: Math.min(100, Math.max(0, progress * 100)) + '%' }}
+          />
+        </div>
+      )}
+      <p className="mt-3 text-sm text-muted-foreground">{helper}</p>
+    </Card>
+  );
 }
