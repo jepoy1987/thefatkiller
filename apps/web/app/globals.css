@@ -53,3 +53,10 @@
     outline-offset: 2px;
   }
 }
+
+/* Keep keyboard focus visible on both dark and light surfaces. */
+:is(nav, main, aside, header) :is(a, button):focus-visible {
+  outline: 3px solid #101110;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px white;
+}
