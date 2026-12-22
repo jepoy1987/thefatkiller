@@ -26,13 +26,13 @@ export function SiteFooter() {
         ))}
         <div className="footer-cta">
           <p className="eyebrow">Ready for today?</p>
-          <h2>Make your next step an obvious one.</h2>
+          <h2>Start with today.</h2>
           <a className="button button--cream" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
         </div>
       </div>
       <div className="container footer-bottom">
         <p>© {new Date().getFullYear()} The Fat Killer. All rights reserved.</p>
-        <p>Built for steady progress, not perfect days.</p>
+        <p>Lose / Transition / Thrive</p>
       </div>
     </footer>
   );

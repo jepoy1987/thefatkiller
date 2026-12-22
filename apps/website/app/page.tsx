@@ -22,25 +22,28 @@ export default function HomePage() {
   return (
     <main id="main-content">
       <section className="training">
-        <Image src="/training.jpg" alt="" fill priority sizes="(max-width: 700px) 100vw, 54vw" />
+        <Image src="/strength.jpg" alt="" fill priority sizes="(max-width: 700px) 100vw, 60vw" />
         <div className="container">
-          <p className="eyebrow">TFK / Fitness &amp; wellness</p>
+          <p className="eyebrow">Fitness &amp; wellness</p>
           <h1>Own your<br /><em>everyday.</em></h1>
           <p className="training-intro">From your first meal log to your next milestone, the Today Dashboard brings nutrition, habits and progress together.</p>
           <div className="training-links">
             <a className="button" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
-            <a className="button" href="#programs">Explore programs ↓</a>
+            <a className="button" href="#programs">Find your phase ↓</a>
           </div>
         </div>
       </section>
 
       <section id="programs" className="container">
-        <p className="eyebrow">The TFK programs</p>
-        <h2>Find your phase.</h2>
+        <p className="eyebrow">Lose / Transition / Thrive</p>
+        <h2>The TFK programs.</h2>
         <div className="phases">
           {programs.map(([name, description], index) => (
             <article key={name}>
-              <span aria-hidden="true">/ 0{index + 1}</span>
+              <div className="phase-photo">
+                <Image src={['/training.jpg', '/flow.jpg', '/trail.jpg'][index]} alt="" fill sizes="(max-width: 700px) 100vw, 390px" />
+              </div>
+              <span aria-hidden="true">0{index + 1}</span>
               <h3>{name}</h3>
               <p>{description}</p>
             </article>
@@ -76,7 +79,7 @@ export default function HomePage() {
         <div className="container split-section">
           <CoachingPreview />
           <div className="split-copy split-copy--light">
-            <p className="section-number">COMING SOON</p>
+            <p className="planned">COMING SOON</p>
             <SectionHeading eyebrow="Future Expansion" title="Coaching and training are part of what’s next." body="A coaching platform and a workout and training system are planned future expansions. They are not presented as currently available in TFK." />
             <Link className="inline-link inline-link--light" href="/features">See the product roadmap <ArrowRight /></Link>
           </div>
@@ -93,7 +96,7 @@ export default function HomePage() {
       <section className="section section--cream">
         <div className="container glp-section">
           <div className="split-copy">
-            <p className="section-number">COMING SOON</p>
+            <p className="planned">COMING SOON</p>
             <SectionHeading eyebrow="Future Expansion · GLP-1 journal" title="Planned tracking—not treatment decisions." body="A GLP-1 journal is planned as an optional future expansion for recording personal observations. Medication tracking does not replace advice from a qualified healthcare professional." />
             <h3 className="education">Understanding peptides</h3>
             <p>Peptides are short chains of amino acids. GLP-1 is a peptide hormone. Some prescription medicines mimic its activity. Ask a licensed clinician about approved uses, side effects and interactions before considering any treatment.</p>

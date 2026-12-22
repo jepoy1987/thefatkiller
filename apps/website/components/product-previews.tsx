@@ -60,7 +60,7 @@ export function NutritionPreview() {
 export function CoachingPreview() {
   return (
     <div className="preview-card coaching-preview" aria-label="Example workout and coach check-in">
-      <div className="workout-card"><span className="tiny-label">Future concept · 5:30 PM</span><h3>Upper body strength</h3><p>20 min · 5 exercises · Home</p><div className="exercise-chips"><span>Push</span><span>Pull</span><span>Core</span></div><button type="button">Concept preview <span>→</span></button></div>
+      <div className="workout-card"><span className="tiny-label">Future concept · 5:30 PM</span><h3>Upper body strength</h3><p>20 min · 5 exercises · Home</p><div className="exercise-chips"><span>Push</span><span>Pull</span><span>Core</span></div><strong>Concept preview</strong></div>
       <div className="coach-message"><div className="avatar avatar--coach">AM</div><div><span>Coach Alex · 9:42 AM</span><p>Your check-in looks solid. Let’s keep today simple: hit protein at lunch and complete the short session.</p></div></div>
       <div className="history-strip"><span>Workout history</span><div>{['M','T','W','T','F','S','S'].map((day, index) => <i className={index === 0 || index === 2 || index === 4 ? 'done' : ''} key={`${day}-${index}`}>{day}</i>)}</div></div>
     </div>
