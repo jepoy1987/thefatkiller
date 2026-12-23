@@ -6,10 +6,12 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, Close, Menu } from './icons';
 
 const navItems = [
+  { href: '/about', label: 'About' },
   { href: '/features', label: 'Features' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/blog', label: 'Journal' },
   { href: '/help', label: 'Help' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export function SiteHeader() {
@@ -28,14 +30,13 @@ export function SiteHeader() {
 
         <nav className="desktop-nav" aria-label="Primary navigation">
           {navItems.map((item) => (
-            <Link className={pathname === item.href ? 'is-active' : ''} href={item.href} key={item.href}>
+            <Link aria-current={pathname === item.href ? 'page' : undefined} className={pathname === item.href ? 'is-active' : ''} href={item.href} key={item.href}>
               {item.label}
             </Link>
           ))}
         </nav>
 
         <div className="header-actions">
-          <Link className="text-link" href="/features">Explore Features</Link>
           <a className="button button--small" href="https://app.thefatkiller.com">
             Open TFK App <ArrowUpRight />
           </a>
@@ -55,11 +56,14 @@ export function SiteHeader() {
 
       <div className={`mobile-menu${open ? ' is-open' : ''}`} id="mobile-navigation">
         <nav aria-label="Mobile navigation">
-          {navItems.map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}
-          <Link href="/about">About</Link>
+          {navItems.map((item) => (
+            <Link aria-current={pathname === item.href ? 'page' : undefined} onClick={() => setOpen(false)} href={item.href} key={item.href}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
         <div className="mobile-menu__actions">
-          <Link className="button button--outline" href="/features">Explore Features</Link>
+          <Link className="button button--outline" href="/features" onClick={() => setOpen(false)}>Explore Features</Link>
           <a className="button" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
         </div>
       </div>

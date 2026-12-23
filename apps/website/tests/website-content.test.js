@@ -123,6 +123,11 @@ test('pricing is explicitly not final and exposes no invented prices or checkout
   assert.match(pricingSource, /Contact TFK/);
 });
 
+test('About photo alternative text describes the pictured dumbbell workout', () => {
+  const about = readFileSync(join(root, 'app', 'about', 'page.tsx'), 'utf8');
+  assert.match(about, /src="\/team\.jpg"[^>]*alt="[^"]*dumbbells[^"]*"/);
+});
+
 function componentHarness(file, exportName, extraMocks = {}) {
   const states = [];
   const refs = [];
@@ -283,4 +288,38 @@ test('mobile menu button exposes and opens the navigation panel', () => {
   assert.equal(menu.props['aria-expanded'], true);
   const panel = walk(tree, (node) => node.props?.id === 'mobile-navigation')[0];
   assert.match(panel.props.className, /is-open/);
+});
+
+test('primary and mobile navigation include Contact and identify the current page', () => {
+  const destinations = ['/about', '/features', '/pricing', '/blog', '/help', '/contact'];
+  for (const pathname of destinations) {
+    const harness = componentHarness(join(root, 'components', 'site-header.tsx'), 'SiteHeader', {
+      'next/navigation': { usePathname: () => pathname },
+    });
+    const tree = harness.render();
+    for (const label of ['Primary navigation', 'Mobile navigation']) {
+      const nav = walk(tree, (node) => node.type === 'nav' && node.props['aria-label'] === label)[0];
+      const links = walk(nav, (node) => node.type === 'a');
+      assert.deepEqual(links.map((link) => link.props.href), destinations);
+      assert.deepEqual(links.filter((link) => link.props['aria-current'] === 'page').map((link) => link.props.href), [pathname]);
+    }
+  }
+});
+
+test('mobile navigation dismisses the menu even for the current route', () => {
+  for (const pathname of ['/about', '/features', '/pricing', '/blog', '/help', '/contact']) {
+    const harness = componentHarness(join(root, 'components', 'site-header.tsx'), 'SiteHeader', {
+      'next/navigation': { usePathname: () => pathname },
+    });
+    const menuButton = (tree) => walk(tree, (node) => node.type === 'button' && node.props['aria-controls'] === 'mobile-navigation')[0];
+    let tree = harness.render();
+    menuButton(tree).props.onClick();
+    tree = harness.render();
+    assert.equal(menuButton(tree).props['aria-expanded'], true);
+    const nav = walk(tree, (node) => node.type === 'nav' && node.props['aria-label'] === 'Mobile navigation')[0];
+    const link = walk(nav, (node) => node.type === 'a' && node.props.href === pathname)[0];
+    assert.equal(typeof link.props.onClick, 'function');
+    link.props.onClick();
+    assert.equal(menuButton(harness.render()).props['aria-expanded'], false);
+  }
 });
