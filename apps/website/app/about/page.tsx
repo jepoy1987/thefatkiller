@@ -17,7 +17,7 @@ export default function AboutPage() {
         </div>
       </section>
       <div className="team-photo">
-        <Image src="/team.jpg" fill priority sizes="100vw" alt="A group stretching together in a sunlit studio" />
+        <Image src="/team.jpg" fill priority sizes="100vw" alt="A group exercising with dumbbells in a fitness studio" />
       </div>
       <section className="section">
         <div className="container prose-grid">

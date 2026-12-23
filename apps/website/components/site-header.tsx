@@ -11,6 +11,7 @@ const navItems = [
   { href: '/pricing', label: 'Pricing' },
   { href: '/blog', label: 'Journal' },
   { href: '/help', label: 'Help' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export function SiteHeader() {
@@ -36,7 +37,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="header-actions">
-          <Link className="text-link" href="/contact">Contact</Link>
           <a className="button button--small" href="https://app.thefatkiller.com">
             Open TFK App <ArrowUpRight />
           </a>
@@ -56,11 +56,14 @@ export function SiteHeader() {
 
       <div className={`mobile-menu${open ? ' is-open' : ''}`} id="mobile-navigation">
         <nav aria-label="Mobile navigation">
-          {navItems.map((item) => <Link onClick={() => setOpen(false)} href={item.href} key={item.href}>{item.label}</Link>)}
-          <Link href="/contact">Contact</Link>
+          {navItems.map((item) => (
+            <Link aria-current={pathname === item.href ? 'page' : undefined} onClick={() => setOpen(false)} href={item.href} key={item.href}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
         <div className="mobile-menu__actions">
-          <Link className="button button--outline" href="/features">Explore Features</Link>
+          <Link className="button button--outline" href="/features" onClick={() => setOpen(false)}>Explore Features</Link>
           <a className="button" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
         </div>
       </div>

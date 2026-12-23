@@ -456,6 +456,7 @@ em { color: var(--orange); font-style: normal; }
   .mobile-menu.is-open { display: block; }
   .mobile-menu nav { display: grid; }
   .mobile-menu nav a { padding: .85rem .2rem; border-bottom: 1px solid var(--line); font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; text-transform: uppercase; }
+  .mobile-menu nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: .12em; text-underline-offset: .25em; }
   .mobile-menu__actions { margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
   .hero__grid { grid-template-columns: 1fr; padding: 4rem 0 5rem; }
   .hero__copy h1 { font-size: clamp(4rem, 18vw, 6rem); }
@@ -651,7 +652,7 @@ h1, h2, h3, .faq-list summary, .article-trigger strong { font-weight: 400; lette
   .pricing-grid, .help-layout { grid-template-columns: 1fr; }
   .price-card__top { min-height: auto; margin-bottom: 2rem; }
   .popular-sidebar { padding-top: 2rem; }
-  .header-actions .text-link { display: none; }
+  .desktop-nav { gap: clamp(.75rem, 1.5vw, 1.2rem); }
   .feature-row, .split-section, .glp-section, .feature-insights__grid { grid-template-columns: 1fr; gap: 3rem; }
   :is(.feature-row,.split-section,.glp-section,.feature-insights__grid) > * { min-width: 0; order: initial; }
 }
