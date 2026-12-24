@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { buttonStyles } from '../ui/button';
-
-type MutationResult = { ok: true; href: string } | { ok: false; message: string };
+import type { MutationResult } from '../../lib/mutation-feedback';
 type Props = {
   action: (data: FormData) => Promise<MutationResult>;
   fallbackAction: (data: FormData) => Promise<void>;
@@ -13,6 +12,7 @@ type Props = {
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   children: ReactNode;
+  footer?: ReactNode;
 };
 
 /**
@@ -21,7 +21,7 @@ type Props = {
  * A full navigation after success also refreshes the authenticated page and
  * its dashboard dependencies, without a same-route RSC redirect.
  */
-export function ConfirmedMutationForm({ action, fallbackAction, recoveryHref, label, pendingLabel, className, size = 'lg', children }: Props) {
+export function ConfirmedMutationForm({ action, fallbackAction, recoveryHref, label, pendingLabel, className, size = 'lg', children, footer }: Props) {
   const locked = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mounted = useRef(true);
@@ -51,6 +51,10 @@ export function ConfirmedMutationForm({ action, fallbackAction, recoveryHref, la
         clearTimeout(timer.current);
         setSlow(false);
         setError(result.message);
+        if (result.uncertain) {
+          setState('unknown');
+          return;
+        }
         locked.current = false;
         setState('idle');
         return;
@@ -71,6 +75,7 @@ export function ConfirmedMutationForm({ action, fallbackAction, recoveryHref, la
       <button className={buttonStyles({ size })} type="submit" disabled={pending} aria-disabled={pending} aria-live="polite">
         {state === 'saved' ? 'Saved. Refreshing…' : state === 'unknown' ? 'Confirmation unavailable' : pending ? pendingLabel : label}
       </button>
+      {footer}
       {error && <p role="alert" className="col-span-full text-sm text-muted-foreground">{error}</p>}
       {(slow || state === 'unknown') && <p role="status" className="col-span-full text-sm text-muted-foreground">
         {state === 'saved' ? 'Saved. If the page does not refresh, ' : 'Confirmation is taking longer than expected. Do not submit again. '}
