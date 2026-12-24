@@ -37,7 +37,7 @@ test('production-facing source contains no dead hash links', () => {
 });
 
 test('all required App Router pages exist', () => {
-  for (const route of ['', 'features', 'pricing', 'blog', 'help', 'about', 'contact', 'privacy', 'terms']) {
+  for (const route of ['', 'features', 'transformations', 'pricing', 'blog', 'help', 'about', 'contact', 'privacy', 'terms']) {
     const page = join(root, 'app', route, 'page.tsx');
     assert.doesNotThrow(() => readFileSync(page));
   }
@@ -291,7 +291,7 @@ test('mobile menu button exposes and opens the navigation panel', () => {
 });
 
 test('primary and mobile navigation include Contact and identify the current page', () => {
-  const destinations = ['/about', '/features', '/pricing', '/blog', '/help', '/contact'];
+  const destinations = ['/about', '/features', '/transformations', '/pricing', '/blog', '/help', '/contact'];
   for (const pathname of destinations) {
     const harness = componentHarness(join(root, 'components', 'site-header.tsx'), 'SiteHeader', {
       'next/navigation': { usePathname: () => pathname },
@@ -307,7 +307,7 @@ test('primary and mobile navigation include Contact and identify the current pag
 });
 
 test('mobile navigation dismisses the menu even for the current route', () => {
-  for (const pathname of ['/about', '/features', '/pricing', '/blog', '/help', '/contact']) {
+  for (const pathname of ['/about', '/features', '/transformations', '/pricing', '/blog', '/help', '/contact']) {
     const harness = componentHarness(join(root, 'components', 'site-header.tsx'), 'SiteHeader', {
       'next/navigation': { usePathname: () => pathname },
     });
@@ -322,4 +322,17 @@ test('mobile navigation dismisses the menu even for the current route', () => {
     link.props.onClick();
     assert.equal(menuButton(harness.render()).props['aria-expanded'], false);
   }
+});
+
+test('Transformations shows five neutral placeholders and links to the dedicated page', () => {
+  const harness = componentHarness(join(root, 'components', 'transformation-gallery.tsx'), 'TransformationGallery', {
+    './transformation-gallery.module.css': { __esModule: true, default: {} },
+  });
+  const gallery = harness.render();
+  assert.equal(walk(gallery, (node) => node.type === 'figure').length, 5);
+  assert.equal(walk(gallery, (node) => node.props.src != null).length, 0);
+  assert.match(textOf(gallery), /4–8 months/);
+  assert.match(textOf(gallery), /placeholders/);
+  assert.match(textOf(gallery), /No specific result is guaranteed/);
+  assert.equal(walk(gallery, (node) => node.props.href === '/transformations').length, 1);
 });

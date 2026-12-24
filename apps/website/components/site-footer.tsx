@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from './icons';
 
 const groups = [
-  { title: 'Explore', links: [['Features', '/features'], ['Pricing', '/pricing'], ['Journal', '/blog'], ['Help center', '/help']] },
+  { title: 'Explore', links: [['Features', '/features'], ['Transformations', '/transformations'], ['Pricing', '/pricing'], ['Journal', '/blog'], ['Help center', '/help']] },
   { title: 'Company', links: [['About', '/about'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms']] },
 ];
 

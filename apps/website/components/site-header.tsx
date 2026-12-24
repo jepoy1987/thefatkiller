@@ -8,6 +8,7 @@ import { ArrowUpRight, Close, Menu } from './icons';
 const navItems = [
   { href: '/about', label: 'About' },
   { href: '/features', label: 'Features' },
+  { href: '/transformations', label: 'Transformations' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/blog', label: 'Journal' },
   { href: '/help', label: 'Help' },

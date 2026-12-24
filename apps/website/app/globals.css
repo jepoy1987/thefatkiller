@@ -678,3 +678,13 @@ h1, h2, h3, .faq-list summary, .article-trigger strong { font-weight: 400; lette
   .search-box input { font-size: 1rem; }
   .footer-grid { gap: 2rem 1rem; }
 }
+
+/* Keep space for the full navigation and app link on smaller laptops and tablets. */
+@media (min-width: 761px) and (max-width: 1150px) {
+  .desktop-nav { gap: 1vw; }
+  .site-header .brand__name { display: none; }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  .desktop-nav a { font-size: .8rem; }
+  .header-actions .button { padding-inline: .8rem; }
+}
