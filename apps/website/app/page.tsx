@@ -1,3 +1,4 @@
+import { TransformationGallery } from '../components/transformation-gallery';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -51,6 +52,8 @@ export default function HomePage() {
         </div>
         <Link className="inline-link" href="/features">Explore Features <ArrowRight /></Link>
       </section>
+
+      <TransformationGallery />
 
       <section className="section section--cream">
         <div className="container split-section">
