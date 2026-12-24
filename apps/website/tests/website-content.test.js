@@ -331,8 +331,8 @@ test('Transformations shows five neutral placeholders and links to the dedicated
   const gallery = harness.render();
   assert.equal(walk(gallery, (node) => node.type === 'figure').length, 5);
   assert.equal(walk(gallery, (node) => node.props.src != null).length, 0);
-  assert.match(textOf(gallery), /4–8 months/);
+  assert.doesNotMatch(textOf(gallery), /\b(?:months?|weeks?|lbs?|pounds?|guaranteed)\b|real change/i);
   assert.match(textOf(gallery), /placeholders/);
-  assert.match(textOf(gallery), /No specific result is guaranteed/);
+  assert.match(textOf(gallery), /you’re welcome here/i);
   assert.equal(walk(gallery, (node) => node.props.href === '/transformations').length, 1);
 });

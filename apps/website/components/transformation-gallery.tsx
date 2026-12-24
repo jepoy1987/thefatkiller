@@ -14,12 +14,12 @@ export function TransformationGallery({ standalone = false }: { standalone?: boo
           <div>
             <p className="eyebrow eyebrow--light">TFK transformations</p>
             <Heading id="journeys-title">
-              Real people.<br />Real journeys.<br /><em>Real change.</em>
+              Your goals.<br />Your journey.<br /><em>Your pace.</em>
             </Heading>
           </div>
           <div className={styles.copy}>
-            <p>The five journeys in this collection span <strong>4–8 months</strong>. Each person’s experience is different. No specific result is guaranteed.</p>
-            <p>Photos coming soon. The panels below are placeholders.</p>
+            <p>Wherever you’re starting from, <strong>you’re welcome here.</strong> Choose the habits that fit your life and take things at your own pace.</p>
+            <p>This gallery is a preview. All five panels are placeholders.</p>
           </div>
         </div>
         <div className={styles.grid}>
