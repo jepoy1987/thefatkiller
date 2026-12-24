@@ -98,3 +98,21 @@ test('late confirmed result still navigates after recovery appears', async () =>
   assert.deepEqual(navigations, ['/check-ins?message=Daily%20check-in%20saved.']);
   await ui.close();
 });
+
+test('explicit uncertain write response keeps form locked and offers recovery without retry', async () => {
+  let calls = 0;
+  const ui = await mount(async () => {
+    calls++;
+    return { ok: false, uncertain: true, message: 'The write could not be confirmed.' };
+  });
+  await React.act(async () => ui.submit());
+  assert.equal(ui.button.disabled, true);
+  assert.equal(ui.button.textContent, 'Confirmation unavailable');
+  assert.equal(ui.container.querySelector('[role=alert]').textContent, 'The write could not be confirmed.');
+  assert.equal(ui.container.querySelector('[role=status] a').getAttribute('href'), '/nutrition?date=2026-12-22');
+  assert.equal(ui.container.querySelector('[name=amount]').value, '250');
+  React.act(() => ui.submit());
+  assert.equal(calls, 1);
+  assert.deepEqual(navigations, []);
+  await ui.close();
+});
