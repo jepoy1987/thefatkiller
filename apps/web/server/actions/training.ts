@@ -10,11 +10,11 @@ import { getProfile } from '../../lib/data/profile';
 import { requireTrainingAccess } from '../../lib/data/training';
 
 export type TrainingActionState = { error?: string; message?: string; id?: string };
-const idSchema = z.object({ id: z.string().uuid() }).strict();
-const startSchema = z.union([z.object({ workout_template_id: z.string().uuid() }).strict(), z.object({ assignment_id: z.string().uuid() }).strict()]);
-const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(['assigned', 'skipped', 'archived']) }).strict();
-const deleteSetSchema = z.object({ session_exercise_id: z.string().uuid(), set_number: z.coerce.number().int().min(1).max(100) }).strict();
-const notesSchema = z.object({ id: z.string().uuid(), notes: z.string().trim().max(2000) }).strict();
+const idSchema = z.object({ id: z.guid() }).strict();
+const startSchema = z.union([z.object({ workout_template_id: z.guid() }).strict(), z.object({ assignment_id: z.guid() }).strict()]);
+const statusSchema = z.object({ id: z.guid(), status: z.enum(['assigned', 'skipped', 'archived']) }).strict();
+const deleteSetSchema = z.object({ session_exercise_id: z.guid(), set_number: z.coerce.number().int().min(1).max(100) }).strict();
+const notesSchema = z.object({ id: z.guid(), notes: z.string().trim().max(2000) }).strict();
 
 async function command(operation: string, form: FormData, schema: z.ZodTypeAny): Promise<TrainingActionState> {
   const supabase = (await createClient()); const access = await requireTrainingAccess(supabase);

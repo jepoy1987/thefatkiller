@@ -21,7 +21,7 @@ export async function POST(request:NextRequest){
   const reader=request.body?.getReader();if(!reader)throw new Error('empty');const chunks:Uint8Array[]=[];let size=0;
   while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>MAX_PHOTO_BYTES+65536){await reader.cancel();return NextResponse.json({error:'Choose a photo up to 3 MB.'},{status:413});}chunks.push(value);}
   const data=await new Response(Buffer.concat(chunks),{headers:{'Content-Type':request.headers.get('content-type')??''}}).formData();
-  const id=z.string().uuid().parse(data.get('analysis_id'));const photo=data.get('photo');if(!(photo instanceof File))throw new Error('image');
+  const id=z.guid().parse(data.get('analysis_id'));const photo=data.get('photo');if(!(photo instanceof File))throw new Error('image');
   stage='image_validation';
   const image=await prepareFoodPhoto(new Uint8Array(await photo.arrayBuffer()),photo.type);
   stage='analysis_worker';
