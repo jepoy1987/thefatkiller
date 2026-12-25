@@ -1,8 +1,15 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from './icons';
 import styles from './transformation-gallery.module.css';
 
-const journeys = ['01', '02', '03', '04', '05'];
+const journeys = [
+  { file: 'journey-01.jpg', alt: 'A woman in a white top on the left and a green dress beside a flag on the right.', width: 1536, height: 1536 },
+  { file: 'journey-02.jpg', alt: 'A woman in a yellow dress indoors on the left and outdoors beside a tree on the right.', width: 540, height: 540 },
+  { file: 'journey-03.jpg', alt: 'A woman in a denim dress on the left and a burgundy dress on the right.', width: 1398, height: 1366 },
+  { file: 'journey-04.webp', alt: 'A woman in dark athletic clothing facing the camera on the left and taking a mirror photo on the right.', width: 1254, height: 1261 },
+  { file: 'journey-05.jpg', alt: 'A man in a blue shirt outdoors on the left and a gray pullover indoors on the right.', width: 719, height: 704 },
+];
 
 export function TransformationGallery({ standalone = false }: { standalone?: boolean } = {}) {
   const Heading = standalone ? 'h1' : 'h2';
@@ -19,23 +26,25 @@ export function TransformationGallery({ standalone = false }: { standalone?: boo
           </div>
           <div className={styles.copy}>
             <p>Wherever you’re starting from, <strong>you’re welcome here.</strong> Choose the habits that fit your life and take things at your own pace.</p>
-            <p>This gallery is a preview. All five panels are placeholders.</p>
           </div>
         </div>
-        <div className={styles.grid}>
-          {journeys.map((number, index) => (
-            <figure key={number}>
-              <div className={styles.art} aria-hidden="true">
-                <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor">
-                  {Array.from({ length: 18 }, (_, ring) => (
-                    <ellipse key={ring} cx="200" cy="150" rx={74 + ring * 12} ry={46 + ring * 9}
-                      transform={`rotate(${index * 38 + ring * 3 - 50} 200 150)`} />
-                  ))}
-                </svg>
-                <span>{number}</span>
-              </div>
+        <p id="journeys-disclaimer" className={styles.disclaimer}>
+          <strong>Transformation Disclaimer:</strong> These photographs depict individual experiences and are shared with permission. They do not establish that TFK caused the changes shown or that similar outcomes are typical. TFK does not guarantee specific weight-loss results.
+        </p>
+        <div className={styles.grid} role="group" aria-labelledby="journeys-title" aria-describedby="journeys-disclaimer">
+          {journeys.map(({ file, width, height, alt }, index) => (
+            <figure key={file}>
+              <Image
+                src={`/transformations/${file}`}
+                width={width}
+                height={height}
+                alt={alt}
+                loading={standalone && index === 0 ? 'eager' : 'lazy'}
+                sizes={index < 3
+                  ? '(max-width: 679px) 100vw, (max-width: 1023px) 50vw, (max-width: 1228px) 33vw, 380px'
+                  : '(max-width: 679px) 100vw, (max-width: 1228px) 50vw, 580px'}
+              />
               <figcaption>
-                <span className="sr-only">Journey {number}, photo placeholder. </span>
                 <span>Before</span><ArrowRight /><span>After</span>
               </figcaption>
             </figure>
