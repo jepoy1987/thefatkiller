@@ -324,15 +324,30 @@ test('mobile navigation dismisses the menu even for the current route', () => {
   }
 });
 
-test('Transformations shows five neutral placeholders and links to the dedicated page', () => {
+test('Transformations keeps five complete photo pairs without timeframe or weight claims', () => {
   const harness = componentHarness(join(root, 'components', 'transformation-gallery.tsx'), 'TransformationGallery', {
     './transformation-gallery.module.css': { __esModule: true, default: {} },
+    'next/image': { __esModule: true, default: 'img' },
   });
   const gallery = harness.render();
-  assert.equal(walk(gallery, (node) => node.type === 'figure').length, 5);
-  assert.equal(walk(gallery, (node) => node.props.src != null).length, 0);
-  assert.doesNotMatch(textOf(gallery), /\b(?:months?|weeks?|lbs?|pounds?|guaranteed)\b|real change/i);
-  assert.match(textOf(gallery), /placeholders/);
-  assert.match(textOf(gallery), /you’re welcome here/i);
+  const photos = walk(gallery, (node) => node.type === 'img');
+  assert.equal(photos.length, 5);
+  assert.deepEqual(photos.map(({ props }) => props.src), [
+    '/transformations/journey-01.jpg',
+    '/transformations/journey-02.jpg',
+    '/transformations/journey-03.jpg',
+    '/transformations/journey-04.webp',
+    '/transformations/journey-05.jpg',
+  ]);
+  assert.equal(new Set(photos.map(({ props }) => props.alt)).size, 5);
+  const disclosure = walk(gallery, (node) => node.props.id === 'journeys-disclaimer')[0];
+  assert.equal(textOf(disclosure).replace(/\s+/g, ' '), 'Transformation Disclaimer: These photographs depict individual experiences and are shared with permission. They do not establish that TFK caused the changes shown or that similar outcomes are typical. TFK does not guarantee specific weight-loss results.');
+  assert.equal(walk(gallery, (node) => node.type === 'figcaption' && /Before.*After/.test(textOf(node))).length, 5);
+  for (const { props } of photos) {
+    assert.ok(statSync(join(root, 'public', props.src)).isFile());
+    assert.ok(props.width && props.height && props.sizes && props.alt);
+    assert.equal(props.loading, 'lazy');
+  }
+  assert.doesNotMatch(textOf(gallery), /placeholders|months?|weeks?|lbs|pounds/i);
   assert.equal(walk(gallery, (node) => node.props.href === '/transformations').length, 1);
 });
