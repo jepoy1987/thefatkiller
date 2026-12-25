@@ -29,7 +29,7 @@ export function TransformationGallery({ standalone = false }: { standalone?: boo
           </div>
         </div>
         <p id="journeys-disclaimer" className={styles.disclaimer}>
-          <strong>Transformation Disclaimer:</strong> These photographs depict individual experiences and are shared with permission. They do not establish that TFK caused the changes shown or that similar outcomes are typical. TFK does not guarantee specific weight-loss results.
+          <strong>Transformation Disclaimer:</strong> These photographs document individual experiences of clients from our previous app, before the current TFK app was developed. They are shared with permission and do not demonstrate the effectiveness of the current app or represent guaranteed or typical outcomes.
         </p>
         <div className={styles.grid} role="group" aria-labelledby="journeys-title" aria-describedby="journeys-disclaimer">
           {journeys.map(({ file, width, height, alt }, index) => (
