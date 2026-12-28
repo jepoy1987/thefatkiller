@@ -5,8 +5,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://thefatkiller.com'),
-  title: { default: 'The Fat Killer | Know what to do today', template: '%s | The Fat Killer' },
-  description: 'Know what to do today, track your progress, and understand what is working with TFK.',
+  title: { default: 'The Fat Killer | Your Wellness. Connected.', template: '%s | The Fat Killer' },
+  description: 'TFK connects daily wellness tracking with a broader vision of nutrition, movement, lifestyle and independent care.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
