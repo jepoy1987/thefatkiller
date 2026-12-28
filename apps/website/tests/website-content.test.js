@@ -341,7 +341,7 @@ test('Transformations keeps five complete photo pairs without timeframe or weigh
   ]);
   assert.equal(new Set(photos.map(({ props }) => props.alt)).size, 5);
   const disclosure = walk(gallery, (node) => node.props.id === 'journeys-disclaimer')[0];
-  assert.equal(textOf(disclosure).replace(/\s+/g, ' '), 'Transformation Disclaimer: These photographs depict individual experiences and are shared with permission. They do not establish that TFK caused the changes shown or that similar outcomes are typical. TFK does not guarantee specific weight-loss results.');
+  assert.equal(textOf(disclosure).replace(/\s+/g, ' '), 'Transformation Disclaimer: These photographs document individual experiences of clients from our previous app, before the current TFK app was developed. They are shared with permission and do not demonstrate the effectiveness of the current app or represent guaranteed or typical outcomes.');
   assert.equal(walk(gallery, (node) => node.type === 'figcaption' && /Before.*After/.test(textOf(node))).length, 5);
   for (const { props } of photos) {
     assert.ok(statSync(join(root, 'public', props.src)).isFile());
