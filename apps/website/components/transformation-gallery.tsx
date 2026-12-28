@@ -11,6 +11,11 @@ const journeys = [
   { file: 'journey-05.jpg', alt: 'A man in a blue shirt outdoors on the left and a gray pullover indoors on the right.', width: 719, height: 704 },
 ];
 
+// Match the container gutters and 20px grid gaps. The last two cards span half the desktop grid.
+const compactSizes = '(max-width: 679px) calc(100vw - 32px), (max-width: 760px) 310px, (max-width: 1023px) calc(50vw - 34px)';
+const threeAcross = `${compactSizes}, (max-width: 1228px) calc((100vw - 88px) / 3), 380px`;
+const twoAcross = `${compactSizes}, (max-width: 1228px) calc(50vw - 34px), 580px`;
+
 export function TransformationGallery({ standalone = false }: { standalone?: boolean } = {}) {
   const Heading = standalone ? 'h1' : 'h2';
 
@@ -40,12 +45,13 @@ export function TransformationGallery({ standalone = false }: { standalone?: boo
                 height={height}
                 alt={alt}
                 loading={standalone && index === 0 ? 'eager' : 'lazy'}
-                sizes={index < 3
-                  ? '(max-width: 679px) 100vw, (max-width: 1023px) 50vw, (max-width: 1228px) 33vw, 380px'
-                  : '(max-width: 679px) 100vw, (max-width: 1228px) 50vw, 580px'}
+                sizes={index < 3 ? threeAcross : twoAcross}
               />
               <figcaption>
-                <span>Before</span><ArrowRight /><span>After</span>
+                <span className={styles.labels}>
+                  <span>Before</span><ArrowRight /><span>After</span>
+                </span>
+                <span className={styles.context}>Previous app client. Individual results vary.</span>
               </figcaption>
             </figure>
           ))}
