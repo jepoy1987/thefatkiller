@@ -4,16 +4,17 @@
 
 @layer base {
   :root {
-    --background: 36 33% 97%;
-    --foreground: 222 38% 13%;
+    --background: 60 33% 97%;
+    --foreground: 0 0% 8%;
     --card: 0 0% 100%;
-    --muted: 36 22% 93%;
-    --muted-foreground: 218 12% 42%;
-    --border: 32 19% 86%;
-    --input: 32 19% 80%;
-    --primary: 16 82% 52%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 217 23% 20%;
+    --muted: 74 18% 92%;
+    --muted-foreground: 80 8% 32%;
+    --border: 76 13% 84%;
+    --input: 76 13% 77%;
+    --primary: 74 96% 56%;
+    --primary-ink: 75 100% 19%;
+    --primary-foreground: 0 0% 8%;
+    --secondary: 0 0% 8%;
     --success: 153 55% 35%;
     --warning: 38 92% 45%;
     --destructive: 0 72% 51%;
@@ -60,3 +61,7 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 6px white;
 }
+
+/* Primary fills are lime; links on light cards use a darker, readable green. */
+.text-primary { color: hsl(var(--primary-ink)); }
+.hover\:text-primary:hover { color: hsl(var(--primary-ink)); }
