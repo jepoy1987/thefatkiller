@@ -5,8 +5,8 @@ export function CtaBand() {
   return (
     <section className="cta-band" aria-labelledby="cta-title">
       <div>
-        <p className="eyebrow eyebrow--light">One plan. One day at a time.</p>
-        <h2 id="cta-title">Clarity is a powerful habit.</h2>
+        <p className="eyebrow eyebrow--light">Lose. Transition. Thrive.</p>
+        <h2 id="cta-title">Your wellness. Connected.</h2>
       </div>
       <div className="cta-band__actions">
         <a className="button button--cream" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>

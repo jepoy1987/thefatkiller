@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { JSDOM } from 'jsdom';
+import sharp from 'sharp';
 
 const dom = new JSDOM('<html><body></body></html>', { url: 'https://example.test/login' });
 globalThis.window = dom.window;
@@ -74,6 +75,9 @@ test('manifest is same-origin, standalone, and declares standard and maskable ic
   assert.equal(metadata.other['apple-mobile-web-app-capable'], 'yes');
   assert.equal(metadata.icons.apple[0].url, '/icons/apple-touch-icon.png');
   assert.equal(viewport.themeColor, data.theme_color);
+  assert.equal(data.theme_color, '#c8fa24');
+  assert.equal(data.background_color, '#fafaf5');
+  assert.equal(metadata.description, data.description);
   assert.equal(data.icons.length, 3);
   assert.equal(data.icons.filter(icon => icon.purpose === 'maskable').length, 1);
   for (const icon of [...data.icons, { src: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }]) {
@@ -82,6 +86,13 @@ test('manifest is same-origin, standalone, and declares standard and maskable ic
     assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, icon.sizes);
     assert.equal(icon.type, 'image/png');
+    const pixels = await sharp(bytes).removeAlpha().raw().toBuffer();
+    assert.deepEqual([...pixels.subarray(0, 3)], [200, 250, 36]);
+    let ink = 0;
+    for (let i = 0; i < pixels.length; i += 3) {
+      if (pixels[i] === 21 && pixels[i + 1] === 21 && pixels[i + 2] === 21) ink++;
+    }
+    assert.ok(ink > 100, 'icon retains the dark brand glyph');
   }
 });
 

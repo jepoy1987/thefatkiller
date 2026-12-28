@@ -356,3 +356,32 @@ test('Transformations keeps five complete photo pairs without timeframe or weigh
   assert.doesNotMatch(textOf(gallery), /placeholders|months?|weeks?|lbs|pounds/i);
   assert.equal(walk(gallery, (node) => node.props.href === '/transformations').length, 1);
 });
+
+
+test('TFK identity uses electric lime and distinguishes planned wellness offerings', () => {
+  const css = readFileSync(join(root, 'app', 'globals.css'), 'utf8');
+  const home = readFileSync(join(root, 'app', 'page.tsx'), 'utf8');
+  assert.match(css, /--lime:\s*#c8fa24/i);
+  assert.match(css, /--ink:\s*#151515/i);
+  assert.doesNotMatch(css, /--orange|#ff6627|#ff763b/i);
+  assert.ok(home.includes('Your<br />wellness.<br /><em>Connected.</em>'));
+  assert.ok(home.includes('Planned</span><h3>Independent medical care'));
+  assert.ok(home.includes('Planned</span><h3>Optional supplements'));
+});
+
+test('electric lime is readable with charcoal and dark-green ink on light surfaces', () => {
+  const css = readFileSync(join(root, 'app', 'globals.css'), 'utf8');
+  const luminance = hex => [0.2126, 0.7152, 0.0722].reduce((total, weight, i) => {
+    const v = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16) / 255;
+    return total + weight * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  }, 0);
+  const palette = token => css.match(new RegExp(`--${token}:\\s*#([a-f0-9]{6});`, 'i'))[1];
+  const contrast = (a, b) => {
+    const [lo, hi] = [luminance(palette(a)), luminance(palette(b))].sort((x, y) => x - y);
+    return (hi + .05) / (lo + .05);
+  };
+  assert.ok(contrast('lime', 'ink') >= 4.5);
+  for (const surface of ['paper', 'white', 'cream']) assert.ok(contrast('lime-dark', surface) >= 4.5);
+  assert.match(css, /\.button:not\(\.button--outline, \.button--dark-outline\) \{ background: var\(--lime\); color: var\(--ink\)/);
+  assert.doesNotMatch(css, /\.orange-orbit/);
+});

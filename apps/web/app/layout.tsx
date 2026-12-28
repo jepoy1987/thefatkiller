@@ -4,8 +4,8 @@ import { NavigationFeedback } from '../components/layout/navigation-feedback';
 import { PwaInstallProvider } from '../components/layout/pwa-install';
 
 export const metadata: Metadata = {
-  title: 'TFK — Your plan, made clear',
-  description: 'A focused daily plan for sustainable weight management.',
+  title: 'TFK — Your wellness. Connected.',
+  description: 'Your TFK daily wellness plan for sustainable progress.',
   appleWebApp: { capable: true, title: 'TFK', statusBarStyle: 'default' },
   // Next.js emits mobile-web-app-capable; retain the legacy iOS-specific hint too.
   other: { 'apple-mobile-web-app-capable': 'yes' },
@@ -18,7 +18,8 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: '#e95620', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#c8fa24', viewportFit: 'cover' };
+
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

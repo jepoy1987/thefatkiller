@@ -165,12 +165,21 @@ function contrast(x, y) {
   const [lo, hi] = [luminance(x), luminance(y)].sort((a, b) => a - b);
   return (hi + 0.05) / (lo + 0.05);
 }
-test('normal-size primary text and white CTA labels meet 4.5:1 contrast on light surfaces', async () => {
+test('brand ink and CTA labels meet 4.5:1 contrast, including hover and active mobile navigation', async () => {
   const css = await readSource('../app/globals.css');
-  const color = name => hslRgb(css.match(new RegExp(`--${name}: (\\d+) (\\d+)% (\\d+)%;`)).slice(1).map(Number));
+  const color = name => hslRgb(css.match(new RegExp(`--${name}: ([0-9.]+) ([0-9.]+)% ([0-9.]+)%;`)).slice(1).map(Number));
   const primary = color('primary');
-  const white = color('primary-foreground');
-  for (const name of ['card', 'background', 'muted', 'primary-foreground']) assert.ok(contrast(primary, color(name)) >= 4.5, name);
-  const hover = primary.map((channel, i) => channel * 0.9 + white[i] * 0.1);
-  assert.ok(contrast(hover, white) >= 4.5, 'hover opacity on white');
+  const ink = color('primary-ink');
+  const label = color('primary-foreground');
+  for (const name of ['card', 'background', 'muted']) {
+    assert.ok(contrast(ink, color(name)) >= 4.5, name);
+    assert.ok(contrast(color('muted-foreground'), color(name)) >= 4.5, `muted foreground on ${name}`);
+    const hover = primary.map((channel, i) => channel * 0.9 + color(name)[i] * 0.1);
+    assert.ok(contrast(hover, label) >= 4.5, `CTA hover on ${name}`);
+  }
+  assert.ok(contrast(primary, label) >= 4.5, 'CTA label');
+  assert.deepEqual(primary.map(v => Math.round(v * 255)), [200, 250, 36]);
+  assert.deepEqual(ink.map(v => Math.round(v * 255)), [72, 96, 0]);
+  assert.ok(css.includes('.text-primary { color: hsl(var(--primary-ink)); }'));
+  assert.ok(css.includes(':is(input, select, textarea):focus-visible'));
 });

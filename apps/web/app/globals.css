@@ -4,19 +4,19 @@
 
 @layer base {
   :root {
-    --background: 36 33% 97%;
-    --foreground: 222 38% 13%;
+    --background: 60 33.333% 97.059%;
+    --foreground: 0 0% 8.235%;
     --card: 0 0% 100%;
-    --muted: 36 22% 93%;
-    --muted-foreground: 218 12% 42%;
-    --border: 32 19% 86%;
-    --input: 32 19% 80%;
-    /* Original brand orange remains in the app icon and theme; this
-       darker interaction color meets normal-text contrast on light surfaces. */
-    --primary: 16 82% 40%;
+    --muted: 73.333 23.077% 92.353%;
+    --muted-foreground: 93.333 6.870% 25.686%;
+    --border: 76 13% 84%;
+    --input: 76 13% 77%;
+    /* Electric lime for fills, dark green for links on light surfaces. */
+    --primary: 74.019 95.536% 56.078%;
+    --primary-ink: 75 100% 18.824%;
+    --primary-foreground: 0 0% 8.235%;
+    --secondary: 0 0% 8.235%;
     --tfk-mobile-nav-height: 4.5rem;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 217 23% 20%;
     --success: 153 55% 35%;
     --warning: 38 92% 45%;
     --destructive: 0 72% 51%;
@@ -54,14 +54,15 @@
   }
 
   :focus-visible {
-    outline: 3px solid hsl(var(--primary) / 0.35);
+    outline: 3px solid hsl(var(--primary-ink));
     outline-offset: 2px;
   }
 }
 
 /* Keep keyboard focus visible on both dark and light surfaces. */
-:is(nav, main, aside, header) :is(a, button):focus-visible {
-  outline: 3px solid #101110;
+:is(nav, main, aside, header) :is(a, button):focus-visible,
+:is(input, select, textarea):focus-visible {
+  outline: 3px solid #151515;
   outline-offset: 2px;
   box-shadow: 0 0 0 6px white;
 }
@@ -104,3 +105,6 @@
     font-size: 1rem;
   }
 }
+/* Primary fills are lime; links on light cards use a darker, readable green. */
+.text-primary { color: hsl(var(--primary-ink)); }
+.hover\:text-primary:hover { color: hsl(var(--primary-ink)); }
