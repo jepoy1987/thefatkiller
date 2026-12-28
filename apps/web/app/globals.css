@@ -4,16 +4,19 @@
 
 @layer base {
   :root {
-    --background: 36 33% 97%;
-    --foreground: 222 38% 13%;
+    --background: 60 33.333% 97.059%;
+    --foreground: 0 0% 8.235%;
     --card: 0 0% 100%;
-    --muted: 36 22% 93%;
-    --muted-foreground: 218 12% 42%;
-    --border: 32 19% 86%;
-    --input: 32 19% 80%;
-    --primary: 16 82% 52%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 217 23% 20%;
+    --muted: 73.333 23.077% 92.353%;
+    --muted-foreground: 93.333 6.870% 25.686%;
+    --border: 76 13% 84%;
+    --input: 76 13% 77%;
+    /* Electric lime for fills, dark green for links on light surfaces. */
+    --primary: 74.019 95.536% 56.078%;
+    --primary-ink: 75 100% 18.824%;
+    --primary-foreground: 0 0% 8.235%;
+    --secondary: 0 0% 8.235%;
+    --tfk-mobile-nav-height: 4.5rem;
     --success: 153 55% 35%;
     --warning: 38 92% 45%;
     --destructive: 0 72% 51%;
@@ -33,6 +36,8 @@
   body {
     margin: 0;
     min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     background: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -49,14 +54,57 @@
   }
 
   :focus-visible {
-    outline: 3px solid hsl(var(--primary) / 0.35);
+    outline: 3px solid hsl(var(--primary-ink));
     outline-offset: 2px;
   }
 }
 
 /* Keep keyboard focus visible on both dark and light surfaces. */
-:is(nav, main, aside, header) :is(a, button):focus-visible {
-  outline: 3px solid #101110;
+:is(nav, main, aside, header) :is(a, button):focus-visible,
+:is(input, select, textarea):focus-visible {
+  outline: 3px solid #151515;
   outline-offset: 2px;
   box-shadow: 0 0 0 6px white;
 }
+
+
+/* The document owns the safe-area inset; fixed navigation is outside the
+   document flow and applies the same insets independently. */
+.tfk-screen {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+.tfk-mobile-header { top: env(safe-area-inset-top, 0px); }
+.tfk-mobile-nav {
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.tfk-mobile-nav-row { min-height: var(--tfk-mobile-nav-height); }
+.tfk-mobile-more-panel {
+  bottom: calc(var(--tfk-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 0.5rem);
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  max-height: calc(100vh - var(--tfk-mobile-nav-height) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1.5rem);
+  max-height: calc(100dvh - var(--tfk-mobile-nav-height) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1.5rem);
+  max-width: 36rem;
+  margin-inline: auto;
+}
+@media (max-width: 1023px) {
+  .tfk-mobile-content {
+    padding-bottom: calc(var(--tfk-mobile-nav-height) + 1.5rem);
+  }
+  html:has(.tfk-mobile-nav) {
+    scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+    scroll-padding-bottom: calc(var(--tfk-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 1rem);
+  }
+}
+@media (max-width: 1023px) {
+  /* iOS may auto-zoom controls smaller than 16px. Include custom controls
+     that don't use the shared Input/Select components. Preserve user zoom. */
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
+    font-size: 1rem;
+  }
+}
+/* Primary fills are lime; links on light cards use a darker, readable green. */
+.text-primary { color: hsl(var(--primary-ink)); }
+.hover\:text-primary:hover { color: hsl(var(--primary-ink)); }

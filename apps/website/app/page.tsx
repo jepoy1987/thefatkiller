@@ -9,8 +9,8 @@ import { CoachingPreview, GlpPreview, InsightPreview, NutritionPreview, Progress
 import { SectionHeading } from '../components/section-heading';
 
 export const metadata: Metadata = {
-  title: 'Know what to do today',
-  description: 'Use the Today Dashboard to track daily progress and understand what is working across nutrition, water, habits, check-ins, and weight.',
+  title: 'Your wellness. Connected.',
+  description: 'Discover the TFK Lose, Transition, Thrive wellness journey. Track nutrition and progress today, with coaching and additional wellness pathways planned.'
 };
 
 const programs = [
@@ -25,12 +25,30 @@ export default function HomePage() {
       <section className="training">
         <Image src="/strength.jpg" alt="" fill priority sizes="(max-width: 700px) 100vw, 60vw" />
         <div className="container">
-          <p className="eyebrow">Fitness &amp; wellness</p>
-          <h1>Own your<br /><em>everyday.</em></h1>
-          <p className="training-intro">From your first meal log to your next milestone, the Today Dashboard brings nutrition, habits and progress together.</p>
+          <p className="eyebrow">The TFK wellness journey</p>
+          <h1>Your<br />wellness.<br /><em>Connected.</em></h1>
+          <p className="training-intro">One platform. One journey. We’re building connected wellness around nutrition, progress, movement and lifestyle, with coaching, optional supplements and independent medical services planned. Start with your Today Dashboard.</p>
           <div className="training-links">
             <a className="button" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
             <a className="button" href="#programs">Find your phase ↓</a>
+          </div>
+        </div>
+      </section>
+
+      <section className="section wellness-overview" aria-labelledby="wellness-title">
+        <div className="container">
+          <div className="wellness-overview__intro">
+            <p className="eyebrow">Your wellness. Connected.</p>
+            <h2 id="wellness-title">One journey. More than tracking.</h2>
+            <p>TFK is building a broader wellness experience for every phase of your journey. Here is what exists today and what is still being developed.</p>
+          </div>
+          <div className="wellness-pillars">
+            <article className="wellness-pillar"><span>Available now</span><h3>Nutrition &amp; habits</h3><p>Track meals, hydration, routines and daily progress in one place.</p></article>
+            <article className="wellness-pillar"><span>Available now</span><h3>Progress &amp; lifestyle</h3><p>Follow your check-ins and weight trends at your own pace.</p></article>
+            <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Fitness &amp; coaching</h3><p>Training and coaching tools are part of the future wellness experience.</p></article>
+            <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Independent medical care</h3><p>We are preparing a medical services pathway. Eligibility and treatment decisions remain with independent licensed providers.</p></article>
+            <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Optional supplements</h3><p>A future wellness product offering, separate from coaching and medical care.</p></article>
+            <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Member experience</h3><p>Membership offers and billing will be announced once plans and services are ready.</p></article>
           </div>
         </div>
       </section>

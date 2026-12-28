@@ -14,9 +14,9 @@ export function buttonStyles({ variant = 'primary', size = 'md', className }: { 
       'border bg-card text-foreground hover:bg-muted': variant === 'outline',
       'text-muted-foreground hover:bg-muted hover:text-foreground': variant === 'ghost',
       'bg-destructive text-white hover:bg-destructive/90': variant === 'danger',
-      'h-9 px-3 text-sm': size === 'sm',
-      'h-11 px-4 text-sm': size === 'md',
-      'h-12 px-5 text-base': size === 'lg',
+      'min-h-11 px-3 py-2 text-sm lg:min-h-9': size === 'sm',
+      'min-h-11 px-4 py-2 text-sm': size === 'md',
+      'min-h-12 px-5 py-3 text-base': size === 'lg',
     },
     className,
   );

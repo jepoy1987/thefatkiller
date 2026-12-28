@@ -9,7 +9,7 @@ type StatCardProps = {
 
 export function StatCard({ label, value, helper, progress }: StatCardProps) {
   return (
-    <Card className="min-w-0 p-5 tabular-nums">
+    <Card className="min-w-0 p-4 tabular-nums sm:p-5">
       <h3 className="text-sm font-semibold text-muted-foreground">{label}</h3>
       <p className="mt-2 break-words text-2xl font-bold tracking-tight">{value}</p>
       {progress !== null && (

@@ -15,7 +15,7 @@ export function SiteFooter() {
             <span className="brand__mark">TFK</span>
             <span className="brand__name">The Fat Killer</span>
           </Link>
-          <p>Know what to do today, track progress, and understand what is working.</p>
+          <p>Your wellness. Connected. One journey from Lose to Transition to Thrive.</p>
           <a className="footer-email" href="mailto:support@thefatkiller.com">support@thefatkiller.com <ArrowUpRight /></a>
         </div>
         {groups.map((group) => (
