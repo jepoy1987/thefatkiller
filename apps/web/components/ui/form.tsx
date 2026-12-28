@@ -1,7 +1,7 @@
 import { cloneElement, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { clsx } from 'clsx';
 
-const controlStyles = 'h-11 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground shadow-sm transition placeholder:text-muted-foreground/70 hover:border-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:bg-muted';
+const controlStyles = 'h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground lg:text-sm shadow-sm transition placeholder:text-muted-foreground/70 hover:border-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:bg-muted';
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={clsx(controlStyles, className)} {...props} />;

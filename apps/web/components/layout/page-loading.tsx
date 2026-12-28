@@ -1,5 +1,5 @@
 export function PageLoading() {
-  return <main aria-busy="true" aria-label="Loading page" className="mx-auto min-h-screen max-w-7xl px-4 py-10 sm:px-6 lg:pl-72">
+  return <main aria-busy="true" aria-label="Loading page" className="mx-auto tfk-screen max-w-7xl px-4 py-10 sm:px-6 lg:pl-72">
     <p role="status" className="mb-6 text-sm font-semibold">Loading page…</p>
     <div aria-hidden="true" className="space-y-6 motion-safe:animate-pulse">
       <div className="h-10 max-w-md rounded-lg bg-muted" />

@@ -8,13 +8,13 @@ const formatTarget = (target: DashboardTarget) => `${target.current.toLocaleStri
 
 export function DashboardHeader({ name }: { name: string }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#101110] p-6 text-white sm:p-8">
+    <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#101110] p-4 text-white sm:gap-6 sm:p-8">
       <div className="min-w-0">
         <p className="text-xs font-bold uppercase tracking-[.18em] text-[#c1ff38]">Today</p>
-        <h1 className="my-2 break-words text-3xl font-extrabold tracking-tight sm:text-4xl">Welcome, {name}</h1>
+        <h1 className="my-2 break-words text-2xl font-extrabold tracking-tight sm:text-4xl">Welcome, {name}</h1>
         <p className="text-sm text-zinc-200">Start with one small step. Every entry helps you see your week.</p>
       </div>
-      <div className="flex flex-wrap gap-3 text-sm font-bold">
+      <div className="flex flex-wrap gap-2 text-sm font-bold sm:gap-3">
         <Link href="/nutrition" className="rounded-lg bg-[#c1ff38] px-4 py-3 text-black hover:bg-white">Nutrition</Link>
         <Link href="/check-ins" className="rounded-lg border border-white/60 px-4 py-3 hover:bg-white/15">Check-ins</Link>
       </div>

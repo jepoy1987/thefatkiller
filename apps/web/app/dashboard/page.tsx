@@ -12,14 +12,14 @@ import { Alert } from '../../components/ui/alert';
 export default async function DashboardPage(props:{searchParams: Promise<{message?:string}>}) {
   const searchParams = await props.searchParams;
   const { dashboard, glp1, coaching, training, insights } = await getDashboardFoundation();
-  return <AppShell active="today"><div className="grid gap-8">
+  return <AppShell active="today"><div className="grid gap-5 sm:gap-8">
     {searchParams.message?<Alert variant="success">{searchParams.message}</Alert>:null}
     <DashboardHeader name={dashboard.welcomeName} />
-    <section className="grid gap-4 lg:grid-cols-2">
+    <section className="grid gap-3 sm:gap-4 lg:grid-cols-2">
       <NextActionsCard actions={dashboard.nextActions} />
       <WeightGoalCard weightGoal={dashboard.weightGoal} />
     </section>
-    <section className="grid gap-4"><SectionHeader title="Today’s targets" description="Compare today’s logs with your goals. Steps stay at zero until activity tracking is available." /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{!dashboard.targets.length && <p role="status">No daily targets to display yet.</p>}{dashboard.targets.map((target) => <TargetCard key={target.key} target={target} />)}</div></section>
+    <section className="grid gap-3 sm:gap-4"><SectionHeader title="Today’s targets" description="Compare today’s logs with your goals. Steps stay at zero until activity tracking is available." /><div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">{!dashboard.targets.length && <p role="status">No daily targets to display yet.</p>}{dashboard.targets.map((target) => <TargetCard key={target.key} target={target} />)}</div></section>
     {dashboard.accountability?<DashboardAccountability summary={dashboard.accountability}/>:null}
     {insights.allowed ? <TodayInsightCard insight={insights.insight} /> : null}
     {training ? <TodayTrainingCard assignments={training.assignments} /> : null}

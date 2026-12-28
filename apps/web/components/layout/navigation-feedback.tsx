@@ -11,7 +11,7 @@ export function NavigationFeedback({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return <NavigationContext.Provider value={(href) => startTransition(() => router.push(href))}>
-    {pending && <div role="status" aria-live="polite" className="fixed inset-x-0 top-0 z-50 border-b bg-card px-4 py-2 text-center text-sm font-semibold shadow-sm">Loading page…</div>}
+    {pending && <div role="status" aria-live="polite" className="tfk-mobile-header fixed inset-x-0 z-50 border-b bg-card px-4 py-2 text-center text-sm font-semibold shadow-sm">Loading page…</div>}
     {children}
   </NavigationContext.Provider>;
 }
