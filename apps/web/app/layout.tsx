@@ -2,7 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { NavigationFeedback } from '../components/layout/navigation-feedback';
 
-export const metadata: Metadata = { title: 'TFK — Your plan, made clear', description: 'A focused daily plan for sustainable weight management.' };
+export const metadata: Metadata = { title: 'TFK — Your wellness. Connected.', description: 'Your TFK daily wellness plan for sustainable progress.' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
