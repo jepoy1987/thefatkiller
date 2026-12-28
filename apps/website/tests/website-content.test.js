@@ -356,3 +356,15 @@ test('Transformations keeps five complete photo pairs without timeframe or weigh
   assert.doesNotMatch(textOf(gallery), /placeholders|months?|weeks?|lbs|pounds/i);
   assert.equal(walk(gallery, (node) => node.props.href === '/transformations').length, 1);
 });
+
+
+test('TFK identity uses electric lime and distinguishes planned wellness offerings', () => {
+  const css = readFileSync(join(root, 'app', 'globals.css'), 'utf8');
+  const home = readFileSync(join(root, 'app', 'page.tsx'), 'utf8');
+  assert.match(css, /--lime:\s*#c8fa24/i);
+  assert.match(css, /--ink:\s*#151515/i);
+  assert.doesNotMatch(css, /--orange|#ff6627|#ff763b/i);
+  assert.ok(home.includes('Your<br />wellness.<br /><em>Connected.</em>'));
+  assert.ok(home.includes('Planned</span><h3>Independent medical care'));
+  assert.ok(home.includes('Planned</span><h3>Optional supplements'));
+});
