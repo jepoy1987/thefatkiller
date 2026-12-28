@@ -36,7 +36,7 @@ export function ProgressPreview() {
       <div className="chart-summary"><strong>12</strong><span>weekly entries</span></div>
       <div className="chart" aria-hidden="true">
         <div className="chart-lines"><i /><i /><i /><i /></div>
-        <svg viewBox="0 0 480 170" preserveAspectRatio="none"><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ee6b2f" stopOpacity=".3"/><stop offset="1" stopColor="#ee6b2f" stopOpacity="0"/></linearGradient></defs><path className="chart-area" d="M0 32 C55 45 70 38 112 68 S180 56 220 90 S280 75 322 116 S395 96 480 142 L480 170 L0 170Z"/><path className="chart-line" d="M0 32 C55 45 70 38 112 68 S180 56 220 90 S280 75 322 116 S395 96 480 142"/><g className="chart-dot"><circle cx="480" cy="142" r="7"/><circle cx="480" cy="142" r="3"/></g></svg>
+        <svg viewBox="0 0 480 170" preserveAspectRatio="none"><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#779c00" stopOpacity=".3"/><stop offset="1" stopColor="#779c00" stopOpacity="0"/></linearGradient></defs><path className="chart-area" d="M0 32 C55 45 70 38 112 68 S180 56 220 90 S280 75 322 116 S395 96 480 142 L480 170 L0 170Z"/><path className="chart-line" d="M0 32 C55 45 70 38 112 68 S180 56 220 90 S280 75 322 116 S395 96 480 142"/><g className="chart-dot"><circle cx="480" cy="142" r="7"/><circle cx="480" cy="142" r="3"/></g></svg>
       </div>
       <div className="chart-labels"><span>Jun 24</span><span>Jul 22</span><span>Aug 19</span><span>Today</span></div>
       <div className="measurement-row"><div><span>Weight logs</span><strong>12</strong></div><div><span>Check-ins</span><strong>11 / 12</strong></div><div><span>TFK Score</span><strong>82</strong></div></div>
