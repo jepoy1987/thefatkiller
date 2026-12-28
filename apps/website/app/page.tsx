@@ -46,7 +46,7 @@ export default function HomePage() {
             <article className="wellness-pillar"><span>Available now</span><h3>Nutrition &amp; habits</h3><p>Track meals, hydration, routines and daily progress in one place.</p></article>
             <article className="wellness-pillar"><span>Available now</span><h3>Progress &amp; lifestyle</h3><p>Follow your check-ins and weight trends at your own pace.</p></article>
             <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Fitness &amp; coaching</h3><p>Training and coaching tools are part of the future wellness experience.</p></article>
-            <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Independent medical care</h3><p>We're preparing a medical services pathway. Eligibility and treatment decisions remain with independent licensed providers.</p></article>
+            <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Independent medical care</h3><p>We are preparing a medical services pathway. Eligibility and treatment decisions remain with independent licensed providers.</p></article>
             <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Optional supplements</h3><p>A future wellness product offering, separate from coaching and medical care.</p></article>
             <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Member experience</h3><p>Membership offers and billing will be announced once plans and services are ready.</p></article>
           </div>
