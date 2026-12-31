@@ -1,0 +1,12 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions,auth;
+select plan(5);
+select is((select count(*)::int from public.foods where owner_user_id is null and source='system' and external_id in ('usda-sr27:09003','usda-sr27:09040','usda-sr28:20045','usda-sr28:01129','usda-sr28:11124')),5,'Five sourced global food references');
+select is((select count(*)::int from public.foods where owner_user_id is null and source='system' and external_id in ('usda-sr27:09003','usda-sr27:09040','usda-sr28:20045','usda-sr28:01129','usda-sr28:11124') and serving_size=100 and serving_unit='g'),5,'Reference amounts use grams, not targets');
+select is((select count(*)::int from public.exercises where owner_user_id is null and is_active and name in ('Seated mobility','Standing mobility','Stretching','Swimming','Rowing machine','Elliptical','Treadmill walking','Resistance band row','Sit-to-stand','Calf raise')),10,'Ten additional active global activities');
+set local role anon;
+select throws_ok($$select * from public.foods$$,'42501',null,'Anon food catalog denied');
+select throws_ok($$select * from public.exercises$$,'42501',null,'Anon exercise catalog denied');
+select * from finish();
+rollback;
