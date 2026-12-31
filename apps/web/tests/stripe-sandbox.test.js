@@ -22,10 +22,10 @@ const now = 1798743600;
 const future = now + 86400;
 const customer = { object: 'customer', id: binding.customerId, livemode: false, metadata: { tfk_sandbox_binding: binding.bindingId } };
 const price = { object: 'price', id: env.TFK_STRIPE_SANDBOX_PREMIUM_PRICE_ID, livemode: false, active: true, type: 'recurring', unit_amount: 100, recurring: { interval: 'month', usage_type: 'licensed' } };
-const checkout = { object: 'checkout.session', id: 'cs_test_mock', livemode: false, mode: 'subscription', customer: binding.customerId, client_reference_id: binding.bindingId, expires_at: now + 3600, status: 'open', url: 'https://checkout.stripe.com/c/pay/cs_test_mock' };
+const checkout = { object: 'checkout.session', id: 'cs_test_mock', livemode: false, mode: 'subscription', customer: binding.customerId, client_reference_id: binding.bindingId, expires_at: now + 3600, status: 'open', subscription:null, metadata:{tfk_sandbox_binding:binding.bindingId,tfk_sandbox_reservation:reservation}, url: 'https://checkout.stripe.com/c/pay/cs_test_mock' };
 const portalConfig = { object:'billing_portal.configuration', id:'bpc_mock', livemode:false, active:true, features: { subscription_update: { enabled:false }, subscription_cancel: { enabled:true, mode:'at_period_end' }, subscription_pause: { enabled:false } } };
 const portal = { object:'billing_portal.session', id:'bps_mock', customer:binding.customerId, configuration:'bpc_mock', livemode:false, url:'https://billing.stripe.com/p/session?secret=test_mock' };
-const subscription = { object:'subscription', id:'sub_mock', livemode:false, customer:binding.customerId, metadata:customer.metadata, status:'active', current_period_start:now, current_period_end:future, cancel_at:null, cancel_at_period_end:false, trial_end:null, pause_collection:null, items:{ data:[{ price, quantity:1 }], has_more:false } };
+const subscription = { object:'subscription', id:'sub_mock', livemode:false, customer:binding.customerId, metadata:{...customer.metadata,tfk_sandbox_reservation:reservation}, status:'active', current_period_start:now, current_period_end:future, cancel_at:null, cancel_at_period_end:false, trial_end:null, pause_collection:null, items:{ data:[{ price, quantity:1 }], has_more:false } };
 const event = { object:'event', id:'evt_mock', api_version:STRIPE_SANDBOX_API_VERSION, livemode:false, created:now, type:'customer.subscription.updated', data:{ object:subscription } };
 const bytes = x => Buffer.from(JSON.stringify(x));
 const sig = (b,t=now,key=env.TFK_STRIPE_SANDBOX_WEBHOOK_SECRET) => 't='+t+',v1='+createHmac('sha256',key).update(t+'.').update(b).digest('hex');
@@ -108,6 +108,7 @@ test('checkout verifies bound customer and active recurring test price, server-s
   assert.deepEqual(call.fields,{
     mode:'subscription',customer:binding.customerId,client_reference_id:binding.bindingId,
     'metadata[tfk_sandbox_binding]':binding.bindingId,'subscription_data[metadata][tfk_sandbox_binding]':binding.bindingId,
+    'metadata[tfk_sandbox_reservation]':reservation,'subscription_data[metadata][tfk_sandbox_reservation]':reservation,
     'line_items[0][price]':'price_mockPremium','line_items[0][quantity]':'1','payment_method_types[0]':'card',
     success_url:env.TFK_STRIPE_SANDBOX_ORIGIN+'/settings/billing?checkout=returned',
     cancel_url:env.TFK_STRIPE_SANDBOX_ORIGIN+'/settings/billing?checkout=canceled',
@@ -140,7 +141,7 @@ test('portal validates customer and explicit cancel-at-period-end configuration;
 test('canonical lifecycle mapping preserves cancel-at-period-end, safely downgrades all ineligible states',async()=>{
   for (const [status,expected] of [['active','active'],['trialing','trialing'],['past_due','past_due'],['canceled','canceled'],['incomplete','incomplete'],['incomplete_expired','expired'],['unpaid','expired'],['paused','expired']]) {
     const {adapter,calls}=fake({...subscription,status,trial_end: status==='trialing'?future:null,cancel_at_period_end:true});
-    const state=await adapter.fetchSubscription(binding,'sub_mock');
+    const state=await adapter.fetchSubscription(binding,reservation,'sub_mock');
     assert.equal(state.status,expected);
     assert.equal(state.cancelAtPeriodEnd,true);
     assert.equal(state.periodEnd,new Date(future*1000).toISOString());
@@ -150,7 +151,7 @@ test('canonical lifecycle mapping preserves cancel-at-period-end, safely downgra
 test('canonical wrong binding, wrong customer, wrong subscription, unknown state or missing period deny',async()=>{
   for (const patch of [{metadata:{}},{customer:'cus_other'},{id:'sub_other'},{status:'unknown'},{current_period_end:null},{livemode:true}]) {
     const {adapter}=fake({...subscription,...patch});
-    await assert.rejects(adapter.fetchSubscription(binding,'sub_mock'));
+    await assert.rejects(adapter.fetchSubscription(binding,reservation,'sub_mock'));
   }
 });
 test('unknown price, extra item, collection pause and missing trial end cannot grant Premium',async()=>{
@@ -161,7 +162,7 @@ test('unknown price, extra item, collection pause and missing trial end cannot g
     {pause_collection:{behavior:'void'}},{status:'trialing',trial_end:null},
   ]) {
     const {adapter}=fake({...subscription,...patch});
-    assert.equal((await adapter.fetchSubscription(binding,'sub_mock')).status,'expired');
+    assert.equal((await adapter.fetchSubscription(binding,reservation,'sub_mock')).status,'expired');
   }
 });
 test('provider errors are sanitized, no retry storm or fallback to live; same reservation reuses idempotency key',async()=>{
@@ -173,4 +174,22 @@ test('provider errors are sanitized, no retry storm or fallback to live; same re
   const {adapter,calls}=fake(customer,customer);
   await adapter.createCustomer(binding.bindingId);await adapter.createCustomer(binding.bindingId);
   assert.equal(calls[0].key,calls[1].key);
+});
+
+test('retrieves and validates exact bound checkout; terminal states do not disclose hosted URLs', async()=>{
+  const {adapter,calls}=fake(checkout,{...checkout,status:'complete',subscription:'sub_mock'}, {...checkout,status:'expired'});
+  assert.equal((await adapter.fetchCheckout(binding,reservation,'cs_test_mock')).status,'open');
+  assert.deepEqual(await adapter.fetchCheckout(binding,reservation,'cs_test_mock'), {
+    sessionId:checkout.id,expiresAt:new Date(checkout.expires_at*1000).toISOString(),status:'complete',subscriptionId:'sub_mock'
+  });
+  assert.equal('url' in await adapter.fetchCheckout(binding,reservation,'cs_test_mock'),false);
+  assert.ok(calls.every(c=>c.path==='/v1/checkout/sessions/cs_test_mock'&&c.method==='GET'));
+});
+test('wrong reservation, foreign session, inconsistent completion and live mode fail closed', async()=>{
+  for (const patch of [{metadata:customer.metadata},{id:'cs_test_other'},{status:'complete'},{status:'expired',subscription:'sub_mock'},{livemode:true}]) {
+    const {adapter}=fake({...checkout,...patch});
+    await assert.rejects(adapter.fetchCheckout(binding,reservation,'cs_test_mock'));
+  }
+  const {adapter}=fake({...subscription,metadata:customer.metadata});
+  await assert.rejects(adapter.fetchSubscription(binding,reservation,'sub_mock'));
 });

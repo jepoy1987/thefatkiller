@@ -18,12 +18,21 @@ export type SubscriptionSnapshot = {
   bindingId: string;
   customerId: string;
   subscriptionId: string;
+  reservationId: string;
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired' | 'incomplete';
   periodStart: string;
   periodEnd: string;
   trialEnd: string | null;
   cancelAtPeriodEnd: boolean;
 };
+export type CheckoutSnapshot = {
+  sessionId: string;
+  expiresAt: string;
+} & (
+  { status: 'open'; url: string; subscriptionId: null } |
+  { status: 'complete'; subscriptionId: string } |
+  { status: 'expired'; subscriptionId: null }
+);
 export type StripeSandboxEvent = {
   eventId: string;
   created: number;
@@ -136,11 +145,13 @@ export function readStripeSandboxEvent(env: Env, body: Uint8Array, signature: st
 }
 
 /** The only supported sandbox product is a single Premium recurring item. */
-function snapshot(value: Obj, binding: SandboxBinding, subscriptionId: string, approvedPrice: string): SubscriptionSnapshot {
+function snapshot(value: Obj, binding: SandboxBinding, reservationId: string, subscriptionId: string, approvedPrice: string): SubscriptionSnapshot {
   healthyBinding(binding);
+  if (!uuid(reservationId)) return fail();
   const metadata = object(value.metadata);
   if (value.object !== 'subscription' || value.livemode !== false || value.id !== subscriptionId ||
       value.customer !== binding.customerId || metadata?.tfk_sandbox_binding !== binding.bindingId ||
+      metadata?.tfk_sandbox_reservation !== reservationId ||
       typeof value.cancel_at_period_end !== 'boolean') return fail();
   const start = unix(value.current_period_start);
   const end = unix(value.current_period_end);
@@ -165,10 +176,33 @@ function snapshot(value: Obj, binding: SandboxBinding, subscriptionId: string, a
   const normalized = !approved || value.pause_collection != null ||
     (status === 'trialing' && trial === null) ? 'expired' : map[status]!;
   return {
-    bindingId: binding.bindingId, customerId: binding.customerId, subscriptionId,
+    bindingId: binding.bindingId, customerId: binding.customerId, subscriptionId, reservationId,
     status: normalized, periodStart: iso(start), periodEnd: iso(Math.min(end, cancel ?? end)),
     trialEnd: trial === null ? null : iso(trial), cancelAtPeriodEnd: value.cancel_at_period_end,
   };
+}
+
+function checkoutSnapshot(value: Obj, binding: SandboxBinding, reservationId: string, expectedSession?: string): CheckoutSnapshot {
+  healthyBinding(binding);
+  const metadata = object(value.metadata);
+  const expires = unix(value.expires_at);
+  if (!uuid(reservationId) || value.object !== 'checkout.session' || value.livemode !== false ||
+      !id(value.id, 'cs_test_') || (expectedSession !== undefined && value.id !== expectedSession) ||
+      value.mode !== 'subscription' || value.customer !== binding.customerId ||
+      value.client_reference_id !== binding.bindingId ||
+      metadata?.tfk_sandbox_binding !== binding.bindingId ||
+      metadata?.tfk_sandbox_reservation !== reservationId || expires === null) return fail();
+  const base = { sessionId: str(value.id), expiresAt: iso(expires) };
+  if (value.status === 'open' && value.subscription === null) {
+    return { ...base, status: 'open', url: hostedUrl(value.url, 'checkout.stripe.com', '/c/pay/'), subscriptionId: null };
+  }
+  if (value.status === 'complete' && id(value.subscription, 'sub_')) {
+    return { ...base, status: 'complete', subscriptionId: str(value.subscription) };
+  }
+  if (value.status === 'expired' && value.subscription === null) {
+    return { ...base, status: 'expired', subscriptionId: null };
+  }
+  return fail();
 }
 
 export function createStripeSandbox(env: Env = process.env, fetcher: Fetcher = fetch) {
@@ -220,16 +254,19 @@ export function createStripeSandbox(env: Env = process.env, fetcher: Fetcher = f
         mode: 'subscription', customer: binding.customerId, client_reference_id: binding.bindingId,
         'metadata[tfk_sandbox_binding]': binding.bindingId,
         'subscription_data[metadata][tfk_sandbox_binding]': binding.bindingId,
+        'metadata[tfk_sandbox_reservation]': reservationId,
+        'subscription_data[metadata][tfk_sandbox_reservation]': reservationId,
         'line_items[0][price]': cfg.price, 'line_items[0][quantity]': '1',
         'payment_method_types[0]': 'card',
         success_url: cfg.origin + '/settings/billing?checkout=returned',
         cancel_url: cfg.origin + '/settings/billing?checkout=canceled',
       }, 'tfk-sandbox-checkout-' + reservationId);
-      const expires = unix(result.expires_at);
-      if (result.object !== 'checkout.session' || !id(result.id, 'cs_test_') ||
-          result.mode !== 'subscription' || result.customer !== binding.customerId ||
-          result.client_reference_id !== binding.bindingId || result.status !== 'open' || expires === null) return fail();
-      return { sessionId: str(result.id), url: hostedUrl(result.url, 'checkout.stripe.com', '/c/pay/'), expiresAt: iso(expires) };
+      return checkoutSnapshot(result, binding, reservationId);
+    },
+    async fetchCheckout(binding: SandboxBinding, reservationId: string, sessionId: string) {
+      healthyBinding(binding);
+      if (!uuid(reservationId) || !id(sessionId, 'cs_test_')) return fail();
+      return checkoutSnapshot(await request('/checkout/sessions/' + sessionId), binding, reservationId, sessionId);
     },
     async createPortal(binding: SandboxBinding, reservationId: string) {
       healthyBinding(binding);
@@ -251,10 +288,10 @@ export function createStripeSandbox(env: Env = process.env, fetcher: Fetcher = f
           result.configuration !== cfg.portal || !id(result.id, 'bps_')) return fail();
       return hostedUrl(result.url, 'billing.stripe.com', '/p/session/');
     },
-    async fetchSubscription(binding: SandboxBinding, subscriptionId: string) {
+    async fetchSubscription(binding: SandboxBinding, reservationId: string, subscriptionId: string) {
       healthyBinding(binding);
-      if (!id(subscriptionId, 'sub_')) return fail();
-      return snapshot(await request('/subscriptions/' + subscriptionId), binding, subscriptionId, cfg.price);
+      if (!uuid(reservationId) || !id(subscriptionId, 'sub_')) return fail();
+      return snapshot(await request('/subscriptions/' + subscriptionId), binding, reservationId, subscriptionId, cfg.price);
     },
   };
 }

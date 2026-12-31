@@ -1,6 +1,6 @@
 # Stripe sandbox adapter — commercial launch work, NOT payment enablement
 
-**Status: disconnected, mock-verified adapter only.** No route, database
+**Status: disconnected, mock-verified adapter and checkout coordinator only.** No route, database
 migration, UI button, account, test price, provider call or payment has been
 created by this change. Do not set the enable flag until the following
 acceptance gates are implemented and tested. Do not deploy this draft to
@@ -17,7 +17,13 @@ production. No final prices, terms or plan packaging are approved here.
   redirect, role, account or environment. Customer creation sends an opaque
   random binding ID, not names, email addresses, health data or plan roles.
 - Idempotency keys use persisted random checkout/customer/portal reservation IDs.
-  A provider idempotency key alone does not prevent two different sessions.
+  Checkout and subscription metadata also bind the reservation. The checkout
+  coordinator requires a durable atomic claim/fence, a first-attempt clock and
+  conservative 23-hour retry ceiling, and re-reads the provider session before
+  returning a link. Completed sessions only await reconciliation; expired
+  sessions do not immediately start a new checkout. No hosted URL is passed
+  to the durable repository. A provider idempotency key alone does not prevent
+  two different sessions; the repository contract is not implemented.
 - Checkout permits one recurring Premium item and card tests only. A return
   URL is never proof of payment. Portal configuration must deny plan changes
   and pauses and permit cancellation at period end.
@@ -79,10 +85,13 @@ TFK_STRIPE_SANDBOX_PORTAL_CONFIGURATION_ID, TFK_STRIPE_SANDBOX_ORIGIN.
 Keep keys in secure Vercel inputs; never paste into chat or code. No new paid
 service or production configuration is authorized by this document.
 
-Local verification: 12 focused Node tests with entirely mocked fetch,
+Local verification: 14 adapter tests with entirely mocked fetch and 8 checkout
+coordinator tests with a mock atomic repository,
 including signature failures, environment guard, customer/price ownership,
 checkout/portal URL guard, state mapping and generic failure behavior.
-No real provider calls. Full workspace tests and hosted billing QA remain
+No real provider calls. Durable atomicity, lease expiry, unique SQL constraints,
+provider webhook reconciliation and real route authorization are not proven by
+the mock repository. Full workspace tests and hosted billing QA remain
 unverified. Reference: https://docs.stripe.com/webhooks,
 https://docs.stripe.com/api/idempotent_requests,
 https://docs.stripe.com/api/subscriptions/object?api-version=2024-06-20.
