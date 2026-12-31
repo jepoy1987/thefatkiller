@@ -16,7 +16,7 @@ export const helpArticles = [
   { id: 'daily-check-in', title: 'Complete a daily check-in', category: 'Check-ins and TFK Score', time: '3 min', content: 'Use the daily check-in to add context about the day you actually had. Short, repeatable reflections help connect your actions with the progress you review over time.' },
   { id: 'weekly-check-in', title: 'Review your weekly check-in', category: 'Check-ins and TFK Score', time: '4 min', content: 'Use the weekly check-in to look back at your tracked days, notice what supported you, and carry useful context into the next week.' },
   { id: 'understand-tfk-score', title: 'Understand your TFK Score', category: 'Check-ins and TFK Score', time: '4 min', content: 'The TFK Score is a simple consistency signal based on what you track. It supports awareness of your patterns; it is not a reward for perfection or a medical assessment.' },
-  { id: 'current-and-planned', title: 'Learn what is current and what is planned', category: 'Access and roadmap', time: '3 min', content: 'The current MVP centers on account setup, Today, progress, nutrition, water, habits, check-ins, and TFK Score. GLP-1 journaling, coaching, workouts and training, and AI-powered weekly insights are planned future expansions, not current availability claims.' },
+  { id: 'current-and-planned', title: 'Learn what is current and what is planned', category: 'Access and roadmap', time: '3 min', content: 'Core tools include account setup, Today, progress, nutrition, water, habits, check-ins and TFK Score. Additional tools in the member app may require membership, a coach assignment or a configured service. Guided curriculum, final membership offers, independent medical services and optional supplements are not approved offers.' },
 ];
 
 const categories = ['All', 'Account and onboarding', 'Today Dashboard', 'Tracking progress', 'Nutrition, water, and habits', 'Check-ins and TFK Score', 'Access and roadmap'];
@@ -88,3 +88,4 @@ export function HelpCenter() {
     </div>
   );
 }
+

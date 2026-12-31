@@ -81,7 +81,7 @@ test('literal internal links resolve to App Router pages', () => {
 test('medical safety boundaries stay visible in product source', () => {
   assert.match(source, /does not provide medical diagnosis/i);
   assert.match(source, /Medication tracking does not replace advice from a qualified healthcare professional/i);
-  assert.match(source, /AI insights will not provide medication or medical decisions/i);
+  assert.match(source, /AI insights are not intended for medication or medical decisions/i);
   assert.match(source, /does not promise specific weight-loss results/i);
 });
 
@@ -95,20 +95,21 @@ test('help interactions remain a client component while pricing stays informatio
   assert.match(help, /setCategory/);
 });
 
-test('current MVP appears before clearly labeled future expansion', () => {
+test('current MVP appears before clearly labeled account-dependent tools', () => {
   const features = readFileSync(join(root, 'app', 'features', 'page.tsx'), 'utf8');
   const currentIndex = features.indexOf('Current MVP');
-  const futureIndex = features.indexOf('What’s Next · Future Expansion');
+  const futureIndex = features.indexOf('Additional member tools');
   assert.ok(currentIndex >= 0);
   assert.ok(futureIndex > currentIndex);
   for (const feature of ['Account creation & onboarding', 'Today Dashboard', 'Weight & progress tracking', 'Nutrition, water & habits', 'Daily & weekly check-ins', 'TFK Score', 'Subscription foundation', 'Web, iOS & Android direction']) {
     assert.match(features, new RegExp(feature.replace(/[&]/g, '&')));
   }
-  for (const feature of ['GLP-1 journal', 'Coaching', 'workout and training system', 'AI-powered weekly insights']) {
+  for (const feature of ['GLP-1 journal', 'Coaching', 'workout and training tools', 'AI-powered weekly insights']) {
     assert.match(features, new RegExp(feature, 'i'));
   }
-  assert.match(features, /COMING SOON/);
-  assert.match(features, /Planned/i);
+  assert.match(features, /ACCOUNT-DEPENDENT/);
+  assert.match(features, /assigned coaching relationship/i);
+  assert.match(features, /When enabled and included/i);
 });
 
 test('pricing is explicitly not final and exposes no invented prices or checkout actions', () => {
@@ -385,3 +386,4 @@ test('electric lime is readable with charcoal and dark-green ink on light surfac
   assert.match(css, /\.button:not\(\.button--outline, \.button--dark-outline\) \{ background: var\(--lime\); color: var\(--ink\)/);
   assert.doesNotMatch(css, /\.orange-orbit/);
 });
+

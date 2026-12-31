@@ -6,7 +6,7 @@ import { CoachingPreview, DailyPlanPreview, GlpPreview, InsightPreview, Nutritio
 
 export const metadata: Metadata = {
   title: 'Features',
-  description: 'Explore TFK’s current MVP for Today, progress, nutrition, water, habits, check-ins, and TFK Score—plus a clearly labeled future roadmap.',
+  description: 'Explore TFK’s daily tracking and account-dependent workout, coaching, optional journal and AI tools.',
 };
 
 const supportingFeatures = [
@@ -23,7 +23,7 @@ export default function FeaturesPage() {
       <section className="page-hero features-hero">
         <div className="container page-hero__grid">
           <div><p className="eyebrow">Current MVP</p><h1>Your day.<br /><em>One dashboard.</em></h1></div>
-          <div><p>Track meals, water and habits in Today. Use your check-ins to see how the week fits together.</p><a className="inline-link" href="#roadmap">Explore planned features ↓</a></div>
+          <div><p>Track meals, water and habits in Today. Use your check-ins to see how the week fits together.</p><a className="inline-link" href="#roadmap">Explore additional tools ↓</a></div>
         </div>
       </section>
 
@@ -38,17 +38,18 @@ export default function FeaturesPage() {
       </section>
 
       <section id="roadmap" className="section section--dark">
-        <div className="container feature-row feature-row--reverse"><div className="feature-row__copy feature-row__copy--light"><span className="planned">COMING SOON</span><p className="eyebrow">What’s Next · Future Expansion</p><h2>Coaching and workout systems are planned.</h2><p>A coaching platform and a workout and training system are future expansions. They are not currently presented as part of the available MVP.</p></div><CoachingPreview /></div>
+        <div className="container feature-row feature-row--reverse"><div className="feature-row__copy feature-row__copy--light"><span className="planned">ACCOUNT-DEPENDENT</span><p className="eyebrow">Additional member tools</p><h2>Workout and training tools, plus coaching.</h2><p>The member app includes workout logging and coaching tools. Access depends on membership, role and an assigned coaching relationship. An account does not guarantee an available coach.</p></div><CoachingPreview /></div>
       </section>
 
       <section className="section feature-insights">
-        <div className="container feature-insights__grid"><div><span className="feature-big-number">AI</span><p className="eyebrow"><Spark /> Planned · AI-powered weekly insights</p><h2>Future pattern summaries with firm boundaries.</h2><p>Planned AI insights may summarize information a user chooses to log. They will not provide medication guidance, diagnosis, treatment, or other medical decisions.</p></div><InsightPreview /></div>
+        <div className="container feature-insights__grid"><div><span className="feature-big-number">AI</span><p className="eyebrow"><Spark /> Optional · AI-powered weekly insights</p><h2>Pattern summaries with firm boundaries.</h2><p>When enabled and included in your account access, AI insights may summarize information you choose to log. Review estimates and summaries for accuracy. They are not intended for medication guidance, diagnosis, treatment or other medical decisions.</p></div><InsightPreview /></div>
       </section>
 
       <section className="section section--red glp-feature">
-        <div className="container feature-row"><div className="feature-row__copy feature-row__copy--light"><span className="planned">COMING SOON</span><p className="eyebrow">What’s Next · GLP-1 journal</p><h2>Planned tracking. Care decisions stay with your clinician.</h2><p>An optional GLP-1 journal is a future expansion for recording personal observations. It is not currently presented as available.</p><MedicalNote /></div><GlpPreview /></div>
+        <div className="container feature-row"><div className="feature-row__copy feature-row__copy--light"><span className="planned">ACCOUNT-DEPENDENT</span><p className="eyebrow">Optional · GLP-1 journal</p><h2>Tracking. Care decisions stay with your clinician.</h2><p>The optional GLP-1 journal is for recording personal observations when included in your account access. It does not provide medication instructions or prescribe treatment.</p><MedicalNote /></div><GlpPreview /></div>
       </section>
       <div className="container section"><CtaBand /></div>
     </main>
   );
 }
+
