@@ -3,12 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database,FoodPhotoAnalysis,FoodPhotoResult } from '@tfk/types';
 import { openAIPhotoProvider,FoodPhotoError } from './provider';
 import { runFoodPhoto } from './generation';
-export function foodPhotoMode(env:NodeJS.ProcessEnv=process.env):'openai'|'local_mock'|'disabled'{
- if(!env.SUPABASE_SERVICE_ROLE_KEY)return 'disabled';
- const url=env.NEXT_PUBLIC_SUPABASE_URL??'';
- if(!env.VERCEL&&env.AI_FOOD_LOCAL_MOCK==='true'&&/^http:\/\/(127\.0\.0\.1|localhost):/.test(url))return 'local_mock';
- return env.OPENAI_API_KEY&&env.AI_FOOD_MODEL?'openai':'disabled';
-}
+import { foodPhotoMode } from './staging';
+export { foodPhotoMode };
 const worker=()=>createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
 const mockResult:FoodPhotoResult={items:[{name:'Local test meal (mock)',estimated_portion:{amount:150,unit:'g'},estimated_calories:240,protein_g:20,carbs_g:25,fat_g:7,confidence:0.5}],meal_totals:{calories:240,protein_g:20,carbs_g:25,fat_g:7},uncertainties:['Local QA fixture only. No image recognition occurred.']};
 export async function cleanupFoodPhotos(userId:string){
