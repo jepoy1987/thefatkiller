@@ -33,11 +33,11 @@ export function ExerciseEditor({ exercise }: { exercise?: Exercise }) {
 
 type DraftItem = { key: number; exercise_id: string; target_sets: string; target_reps_min: string; target_reps_max: string; target_duration_seconds: string; target_distance_meters: string; target_rest_seconds: string; notes: string };
 const emptyItem = (key: number, exercise_id: string): DraftItem => ({ key, exercise_id, target_sets: '', target_reps_min: '', target_reps_max: '', target_duration_seconds: '', target_distance_meters: '', target_rest_seconds: '', notes: '' });
-export function WorkoutEditor({ exercises, template, units }: { exercises: Exercise[]; template?: WorkoutTemplate; units: UnitSystem }) {
+export function WorkoutEditor({ exercises, template, units, starter }: { exercises: Exercise[]; template?: WorkoutTemplate; units: UnitSystem; starter?: { name: string; description: string; exerciseIds: string[] } }) {
   const [state, action] = useFormState(saveWorkoutTemplate, {});
-  const [name, setName] = useState(template?.name ?? '');
-  const [description, setDescription] = useState(template?.description ?? '');
-  const [items, setItems] = useState<DraftItem[]>(() => template?.items?.map((item, key) => ({ key, exercise_id: item.exercise_id, target_sets: String(item.target_sets ?? ''), target_reps_min: String(item.target_reps_min ?? ''), target_reps_max: String(item.target_reps_max ?? ''), target_duration_seconds: String(item.target_duration_seconds ?? ''), target_distance_meters: item.target_distance_meters == null ? '' : String(trainingDistanceFromMeters(item.target_distance_meters, units)), target_rest_seconds: String(item.target_rest_seconds ?? ''), notes: item.notes ?? '' })) ?? [emptyItem(0, exercises[0]?.id ?? '')]);
+  const [name, setName] = useState(template?.name ?? starter?.name ?? '');
+  const [description, setDescription] = useState(template?.description ?? starter?.description ?? '');
+  const [items, setItems] = useState<DraftItem[]>(() => template?.items?.map((item, key) => ({ key, exercise_id: item.exercise_id, target_sets: String(item.target_sets ?? ''), target_reps_min: String(item.target_reps_min ?? ''), target_reps_max: String(item.target_reps_max ?? ''), target_duration_seconds: String(item.target_duration_seconds ?? ''), target_distance_meters: item.target_distance_meters == null ? '' : String(trainingDistanceFromMeters(item.target_distance_meters, units)), target_rest_seconds: String(item.target_rest_seconds ?? ''), notes: item.notes ?? '' })) ?? (starter ? starter.exerciseIds.map((id, key) => emptyItem(key, id)) : [emptyItem(0, exercises[0]?.id ?? '')]));
   const [nextKey, setNextKey] = useState(items.length);
   const update = (key: number, field: keyof DraftItem, value: string) => setItems(current => current.map(item => item.key === key ? { ...item, [field]: value } : item));
   const move = (index: number, direction: number) => setItems(current => { const copy = [...current]; [copy[index], copy[index + direction]] = [copy[index + direction]!, copy[index]!]; return copy; });
