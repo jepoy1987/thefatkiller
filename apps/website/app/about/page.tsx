@@ -26,7 +26,7 @@ export default function AboutPage() {
             <h2>A plan for everyday life</h2>
             <p>TFK keeps nutrition, water, habits, check-ins, weight, and progress together in the Today Dashboard so the product reflects what is actually happening.</p>
             <h2>Current scope and future direction</h2>
-            <p>Today, TFK focuses on daily tracking and progress. Coaching, workout tools, independent medical services, optional supplements, GLP-1 journaling and AI-powered weekly insights are planned future expansions—not current availability claims.</p>
+            <p>Today, TFK focuses on daily tracking and progress. The member app also includes account-dependent workout, coaching and optional journal tools; AI tools require a configured service. Independent medical services and optional supplements remain planned. Published membership offers and guided curriculum are not finalized.</p>
             <h2>Encouragement with context</h2>
             <p>We avoid shame, dramatic promises, specific weight-loss promises, and all-or-nothing scoring. Medical and medication decisions belong with qualified healthcare professionals.</p>
           </div>
@@ -38,3 +38,4 @@ export default function AboutPage() {
     </main>
   );
 }
+

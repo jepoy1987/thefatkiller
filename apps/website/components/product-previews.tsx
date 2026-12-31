@@ -60,8 +60,8 @@ export function NutritionPreview() {
 export function CoachingPreview() {
   return (
     <div className="preview-card coaching-preview" aria-label="Example workout and coach check-in">
-      <div className="workout-card"><span className="tiny-label">Future concept · 5:30 PM</span><h3>Upper body strength</h3><p>20 min · 5 exercises · Home</p><div className="exercise-chips"><span>Push</span><span>Pull</span><span>Core</span></div><strong>Concept preview</strong></div>
-      <div className="coach-message"><div className="avatar avatar--coach">AM</div><div><span>Coach Alex · 9:42 AM</span><p>Your check-in looks solid. Let’s keep today simple: hit protein at lunch and complete the short session.</p></div></div>
+      <div className="workout-card"><span className="tiny-label">Illustrative example · 5:30 PM</span><h3>Upper body strength</h3><p>20 min · 5 exercises · Home</p><div className="exercise-chips"><span>Push</span><span>Pull</span><span>Core</span></div><strong>Illustrative example</strong></div>
+      <div className="coach-message"><div className="avatar avatar--coach">AM</div><div><span>Example coach note</span><p>Thanks for sharing your check-in. Bring any questions about your routine to our next conversation.</p></div></div>
       <div className="history-strip"><span>Workout history</span><div>{['M','T','W','T','F','S','S'].map((day, index) => <i className={index === 0 || index === 2 || index === 4 ? 'done' : ''} key={`${day}-${index}`}>{day}</i>)}</div></div>
     </div>
   );
@@ -70,10 +70,10 @@ export function CoachingPreview() {
 export function InsightPreview() {
   return (
     <div className="insight-preview" aria-label="Example AI weekly insight">
-      <div className="insight-preview__top"><span><Spark /></span><div><p>Planned weekly insight</p><strong>Concept preview</strong></div><b>Future AI</b></div>
+      <div className="insight-preview__top"><span><Spark /></span><div><p>Example weekly insight</p><strong>Illustrative example</strong></div><b>Optional AI</b></div>
       <blockquote>“Your most consistent days started with a planned breakfast. On three days without one, protein was harder to reach.”</blockquote>
       <div className="insight-action"><span>Try this next</span><p>Choose tomorrow’s breakfast tonight and add it to your daily plan.</p></div>
-      <p className="insight-fineprint">Planned insights would summarize logged patterns for education only—not medication or medical decisions.</p>
+      <p className="insight-fineprint">When enabled, insights summarize logged patterns for education only—not medication or medical decisions. This is an illustrative example.</p>
     </div>
   );
 }
@@ -81,9 +81,10 @@ export function InsightPreview() {
 export function GlpPreview() {
   return (
     <div className="glp-preview" aria-label="Example optional medication journal">
-      <div className="glp-preview__head"><div><span className="tiny-label">Future concept</span><h3>Notice patterns over time</h3></div><span className="lock-pill">Coming Soon</span></div>
+      <div className="glp-preview__head"><div><span className="tiny-label">Illustrative example</span><h3>Notice patterns over time</h3></div><span className="lock-pill">Optional journal</span></div>
       <div className="journal-days"><span>M<i /></span><span>T<i /></span><span>W<i className="active" /></span><span>T<i /></span><span>F<i /></span><span>S<i /></span><span>S<i /></span></div>
       <div className="journal-entry"><div><span>Appetite</span><strong>Moderate</strong></div><div><span>Energy</span><strong>Good</strong></div><div><span>Notes</span><strong>Added</strong></div></div>
     </div>
   );
 }
+

@@ -10,7 +10,7 @@ import { SectionHeading } from '../components/section-heading';
 
 export const metadata: Metadata = {
   title: 'Your wellness. Connected.',
-  description: 'Discover the TFK Lose, Transition, Thrive wellness journey. Track nutrition and progress today, with coaching and additional wellness pathways planned.'
+  description: 'Explore TFK’s wellness approach and member tracking tools. Access to workouts, coaching and optional journals depends on membership and service availability.'
 };
 
 const programs = [
@@ -27,7 +27,7 @@ export default function HomePage() {
         <div className="container">
           <p className="eyebrow">The TFK wellness journey</p>
           <h1>Your<br />wellness.<br /><em>Connected.</em></h1>
-          <p className="training-intro">One platform. One journey. We’re building connected wellness around nutrition, progress, movement and lifestyle, with coaching, optional supplements and independent medical services planned. Start with your Today Dashboard.</p>
+          <p className="training-intro">One platform. One journey. Track nutrition, progress, movement and lifestyle. Explore additional member tools where available; independent medical services and optional supplements remain planned.</p>
           <div className="training-links">
             <a className="button" href="https://app.thefatkiller.com">Open TFK App <ArrowUpRight /></a>
             <a className="button" href="#programs">Find your phase ↓</a>
@@ -45,7 +45,7 @@ export default function HomePage() {
           <div className="wellness-pillars">
             <article className="wellness-pillar"><span>Available now</span><h3>Nutrition &amp; habits</h3><p>Track meals, hydration, routines and daily progress in one place.</p></article>
             <article className="wellness-pillar"><span>Available now</span><h3>Progress &amp; lifestyle</h3><p>Follow your check-ins and weight trends at your own pace.</p></article>
-            <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Fitness &amp; coaching</h3><p>Training and coaching tools are part of the future wellness experience.</p></article>
+            <article className="wellness-pillar wellness-pillar--planned"><span>Account-dependent</span><h3>Fitness &amp; coaching</h3><p>Workout logging and coaching tools exist in the member app. Coaching requires the appropriate access and an assigned relationship.</p></article>
             <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Independent medical care</h3><p>We are preparing a medical services pathway. Eligibility and treatment decisions remain with independent licensed providers.</p></article>
             <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Optional supplements</h3><p>A future wellness product offering, separate from coaching and medical care.</p></article>
             <article className="wellness-pillar wellness-pillar--planned"><span>Planned</span><h3>Member experience</h3><p>Membership offers and billing will be announced once plans and services are ready.</p></article>
@@ -55,7 +55,7 @@ export default function HomePage() {
 
       <section id="programs" className="container">
         <p className="eyebrow">Lose / Transition / Thrive</p>
-        <h2>The TFK programs.</h2>
+        <h2>The TFK approach.</h2><p>These themes describe the planned guided journey. The member curriculum is under professional review and is not yet included in a published membership offer.</p>
         <div className="phases">
           {programs.map(([name, description], index) => (
             <article key={name}>
@@ -100,16 +100,16 @@ export default function HomePage() {
         <div className="container split-section">
           <CoachingPreview />
           <div className="split-copy split-copy--light">
-            <p className="planned">COMING SOON</p>
-            <SectionHeading eyebrow="Future Expansion" title="Coaching and training are part of what’s next." body="A coaching platform and a workout and training system are planned future expansions. They are not presented as currently available in TFK." />
-            <Link className="inline-link inline-link--light" href="/features">See the product roadmap <ArrowRight /></Link>
+            <p className="planned">ACCOUNT-DEPENDENT</p>
+            <SectionHeading eyebrow="Member tools" title="Make room for movement and support." body="The member app includes workout logging and coaching tools. Access depends on your membership, role and assigned coaching relationship; this is not a promise of coaching availability." />
+            <Link className="inline-link inline-link--light" href="/features">Explore member tools <ArrowRight /></Link>
           </div>
         </div>
       </section>
 
       <section className="section insights-section">
         <div className="container">
-          <SectionHeading align="center" eyebrow="Planned · AI-powered weekly insights" title="Future insights, with clear medical boundaries." body="AI-powered weekly insights are planned to help summarize logged patterns. They will not provide medication guidance, diagnosis, treatment, or other medical decisions." />
+          <SectionHeading align="center" eyebrow="Optional · AI-powered weekly insights" title="Logged patterns, with clear boundaries." body="When enabled and included in your access, AI insights can summarize logged patterns. Review generated content for accuracy. They are not intended for medication guidance, diagnosis, treatment or medical decisions." />
           <div className="insight-stage"><span className="insight-stage__label">LESS GUESSING</span><InsightPreview /><span className="insight-stage__label insight-stage__label--right">MORE CONTEXT</span></div>
         </div>
       </section>
@@ -117,8 +117,8 @@ export default function HomePage() {
       <section className="section section--cream">
         <div className="container glp-section">
           <div className="split-copy">
-            <p className="planned">COMING SOON</p>
-            <SectionHeading eyebrow="Future Expansion · GLP-1 journal" title="Planned tracking—not treatment decisions." body="A GLP-1 journal is planned as an optional future expansion for recording personal observations. Medication tracking does not replace advice from a qualified healthcare professional." />
+            <p className="planned">ACCOUNT-DEPENDENT</p>
+            <SectionHeading eyebrow="Optional · GLP-1 journal" title="Tracking—not treatment decisions." body="The optional journal records personal observations when included in your account access. It does not prescribe medication or recommend dose changes. Medication tracking does not replace advice from a qualified healthcare professional." />
             <h3 className="education">Understanding peptides</h3>
             <p>Peptides are short chains of amino acids. GLP-1 is a peptide hormone. Some prescription medicines mimic its activity. Ask a licensed clinician about approved uses, side effects and interactions before considering any treatment.</p>
             <MedicalNote />
@@ -131,3 +131,4 @@ export default function HomePage() {
     </main>
   );
 }
+
