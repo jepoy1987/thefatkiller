@@ -43,6 +43,7 @@ test('AI preview stays disabled without explicit opt-in, valid isolated config, 
 });
 
 test('production mode and local mock preserve existing mode selection', () => {
+  assert.equal(foodPhotoMode(), foodPhotoMode(process.env));
   assert.equal(foodPhotoMode({ ...env, VERCEL_ENV: 'production', TFK_STAGING_FOOD_PHOTO_ENABLED: undefined, TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: undefined }), 'openai');
   assert.equal(foodPhotoMode({ ...env, VERCEL_ENV: 'production', OPENAI_API_KEY: undefined }), 'disabled');
   assert.equal(foodPhotoMode({ SUPABASE_SERVICE_ROLE_KEY: key, NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321', AI_FOOD_LOCAL_MOCK: 'true' }), 'local_mock');

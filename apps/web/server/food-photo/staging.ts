@@ -14,7 +14,7 @@ export function stagingPhotoCleanupConfig(env: Env) {
   return { url: STAGING_URL, key, secret };
 }
 
-export function foodPhotoMode(env: Env): 'openai' | 'local_mock' | 'disabled' {
+export function foodPhotoMode(env: Env = process.env): 'openai' | 'local_mock' | 'disabled' {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return 'disabled';
   // An externally supplied AI key must not activate preview AI on a different database.
   if (env.VERCEL_ENV === 'preview' || (env.VERCEL && env.VERCEL_ENV !== 'production')) {
