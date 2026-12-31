@@ -10,6 +10,7 @@ import { AssignmentForm, AssignmentList, MyWorkouts, TrainingConsistency, Workou
 import { ExerciseEditor } from '../../features/training/editors';
 import { ActionForm } from '../../features/training/forms';
 import { getTrainingFoundation } from '../../lib/data/training';
+import { curriculumPreviewEnabled } from '../../features/journeys/preview';
 import { deleteExercise } from '../../server/actions/training';
 
 export default async function TrainingPage(
@@ -22,6 +23,7 @@ export default async function TrainingPage(
   return <AppShell active="training"><div className="grid gap-6"><PageHeader eyebrow="Training" title="Your next workout" description="Choose activities appropriate for your ability and follow professional guidance where needed." />
     <Card><CardHeader title="Today’s training" description={`Training dates use ${profile.timezone}.`} /><CardContent className="grid gap-4">{today.assignments.length ? <AssignmentList assignments={today.assignments} /> : <p className="text-sm text-muted-foreground">Nothing assigned today. Start one of your workouts or schedule a session below.</p>}<TrainingConsistency summary={today.summary} timezone={profile.timezone} /></CardContent></Card>
     <Card><CardHeader title="Assigned workouts" description="Latest 50 assignments, including completed and skipped workouts." /><CardContent className="grid gap-5"><AssignmentList assignments={assignments} /><details><summary className="cursor-pointer font-semibold">Schedule one of my workouts</summary><div className="mt-3"><AssignmentForm templates={templates} today={today.summary.today} /></div></details></CardContent></Card>
+    {curriculumPreviewEnabled(process.env) ? <Card><CardHeader title="Starter workout library" description="Review and customize a starter activity-log layout. All targets are optional."/><CardContent><Link href="/journeys" className={buttonStyles({variant:'outline'})}>Explore starter layouts</Link></CardContent></Card> : null}
     <MyWorkouts templates={templates} /><WorkoutHistory history={history} timezone={profile.timezone} />
     <Card><CardHeader title="Exercise library" description="Starter exercises and your custom exercises. Up to 100 matches; narrow your search to find more." /><CardContent className="grid gap-5">
       <form action="/training" className="grid items-end gap-3 sm:grid-cols-4"><label className="grid gap-1 text-sm">Exercise search<Input name="q" defaultValue={searchParams.q} maxLength={120} /></label><label className="grid gap-1 text-sm">Filter category<Select name="category" defaultValue={searchParams.category ?? ''}><option value="">All categories</option>{exerciseCategories.map(v => <option key={v} value={v}>{v}</option>)}</Select></label><label className="grid gap-1 text-sm">Filter equipment<Select name="equipment" defaultValue={searchParams.equipment ?? ''}><option value="">All equipment</option>{exerciseEquipment.map(v => <option key={v} value={v}>{v.replaceAll('_', ' ')}</option>)}</Select></label><button className={buttonStyles({ variant: 'outline' })}>Search exercises</button></form>
