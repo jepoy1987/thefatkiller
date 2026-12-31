@@ -15,5 +15,5 @@ export async function requireCurriculumAccess() {
   const profile = await getProfile(supabase, user.id);
   if (!profile.onboarding_completed) redirect('/onboarding');
   // Existing paid training entitlement; no new role or subscription grant.
-  return { allowed: hasFeature(entitlements, 'workouts'), supabase };
+  return { allowed: hasFeature(entitlements, 'workouts'), supabase, user };
 }

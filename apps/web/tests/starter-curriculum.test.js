@@ -67,3 +67,20 @@ test('route entrypoints enforce server-side staging and entitlement checks', () 
   assert.match(newWorkout, /if \(starterId && !preset\) notFound/);
   assert.match(newWorkout, /is\('owner_user_id', null\)/);
 });
+
+test('review mutations are strict, owner-derived, idempotent and preview-gated', () => {
+  const source = readFileSync(new URL('../server/actions/journeys.ts', import.meta.url), 'utf8');
+  assert.match(source, /await requireCurriculumAccess/);
+  assert.match(source, /if \(!allowed\) return/);
+  assert.match(source, /z.number\(\).int\(\).min\(1\).max\(4\)/);
+  assert.match(source, /\.strict\(\)/);
+  assert.match(source, /insert\(\{ user_id: user.id, phase, step \}\)/);
+  assert.match(source, /delete\(\).eq\('user_id', user.id\)/);
+  assert.match(source, /error.code === '23505'/);
+  const sql = readFileSync(new URL('../../../supabase/migrations/20261231141807_phase1_member_journey_progress.sql', import.meta.url), 'utf8');
+  assert.match(sql, /enable row level security/);
+  assert.match(sql, /references auth.users\(id\) on delete cascade/);
+  assert.match(sql, /revoke all .* from public, anon, authenticated/);
+  assert.equal((sql.match(/\(select private.training_entitled\(\)\)/g) ?? []).length, 3);
+  assert.match(sql, /private.guard_account_mutation\(\)/);
+});
