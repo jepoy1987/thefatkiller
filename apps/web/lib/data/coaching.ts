@@ -34,13 +34,13 @@ export async function getCoachClientDetail(clientId:string) {
 export async function getClientCoachingFoundation() {
   const supabase=(await createClient()); const user=await requireUser(supabase);
   const {data:summary}=await supabase.rpc('get_client_coaching_summary');
-  if(!summary) return {summary:null,goals:[] as CoachGoal[],notes:[] as CoachNote[],privacy:null};
-  const [{data:goals},{data:notes},{data:privacy}] = await Promise.all([
+  if(!summary) return {summary:null,goals:[] as CoachGoal[],notes:[] as CoachNote[],privacy:null,privacyUnavailable:false};
+  const [{data:goals},{data:notes},privacyResult] = await Promise.all([
     supabase.from('coach_goals').select('*').eq('client_user_id',user.id).eq('client_visible',true).order('target_date'),
     supabase.from('coach_notes').select('*').eq('client_user_id',user.id).eq('client_visible',true).order('created_at',{ascending:false}),
     supabase.from('coaching_privacy_settings').select('*').eq('user_id',user.id).maybeSingle(),
   ]);
-  return {summary:summary as unknown as ClientCoachingSummary,goals:(goals??[]) as CoachGoal[],notes:(notes??[]) as CoachNote[],privacy:privacy as CoachingPrivacySettings|null};
+  return {summary:summary as unknown as ClientCoachingSummary,goals:(goals??[]) as CoachGoal[],notes:(notes??[]) as CoachNote[],privacy:privacyResult.error ? null : privacyResult.data as CoachingPrivacySettings|null,privacyUnavailable:Boolean(privacyResult.error)};
 }
 
 export async function getTodayCoaching(supabase:WebSupabaseClient) {
