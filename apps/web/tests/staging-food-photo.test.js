@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { foodPhotoMode, runStagingFoodPhotoCleanup, stagingPhotoCleanupConfig } from '../server/food-photo/staging.ts';
+
+const url = 'https://nxppfepdgvevlmthzacc.supabase.co';
+const secret = 'staging-test-secret-only'.repeat(3);
+const key = 'mock-service-key';
+const env = {
+  VERCEL: '1', VERCEL_ENV: 'preview', NEXT_PUBLIC_SUPABASE_URL: url,
+  SUPABASE_SERVICE_ROLE_KEY: key, TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: secret,
+  TFK_STAGING_FOOD_PHOTO_ENABLED: 'true', OPENAI_API_KEY: 'mock-ai-key', AI_FOOD_MODEL: 'mock-model',
+};
+const bearer = `Bearer ${secret}`;
+const noFetch = async () => { throw new Error('unexpected external request'); };
+
+test('only exact staging preview config qualifies', () => {
+  assert.deepEqual(stagingPhotoCleanupConfig(env), { url, key, secret });
+  for (const patch of [
+    { VERCEL_ENV: 'production' }, { VERCEL_ENV: 'development' }, { VERCEL_ENV: undefined },
+    { NEXT_PUBLIC_SUPABASE_URL: undefined }, { NEXT_PUBLIC_SUPABASE_URL: url + '/' },
+    { NEXT_PUBLIC_SUPABASE_URL: url + '.other.example' },
+    { NEXT_PUBLIC_SUPABASE_URL: 'https://another.supabase.co' },
+    { SUPABASE_URL: 'https://different.supabase.co' },
+    { SUPABASE_SERVICE_ROLE_KEY: '' }, { TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: 'short' },
+    { TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: ' '.repeat(40) },
+    { SUPABASE_SERVICE_ROLE_KEY: secret }, { FOOD_PHOTO_CLEANUP_SECRET: secret },
+    { OPENAI_API_KEY: secret },
+  ]) assert.equal(stagingPhotoCleanupConfig({ ...env, ...patch }), null);
+  assert.ok(stagingPhotoCleanupConfig({ ...env, SUPABASE_URL: url }));
+});
+
+test('AI preview stays disabled without explicit opt-in, valid isolated config, and configured model/key', () => {
+  assert.equal(foodPhotoMode(env), 'openai');
+  for (const patch of [
+    { TFK_STAGING_FOOD_PHOTO_ENABLED: undefined }, { TFK_STAGING_FOOD_PHOTO_ENABLED: '1' },
+    { NEXT_PUBLIC_SUPABASE_URL: 'https://other.supabase.co' },
+    { SUPABASE_URL: 'https://other.supabase.co' },
+    { TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: undefined }, { SUPABASE_SERVICE_ROLE_KEY: '' },
+    { AI_FOOD_MODEL: undefined }, { OPENAI_API_KEY: undefined },
+    { VERCEL_ENV: 'development' }, { VERCEL_ENV: undefined },
+  ]) assert.equal(foodPhotoMode({ ...env, ...patch }), 'disabled');
+});
+
+test('production mode and local mock preserve existing mode selection', () => {
+  assert.equal(foodPhotoMode(), foodPhotoMode(process.env));
+  assert.equal(foodPhotoMode({ ...env, VERCEL_ENV: 'production', TFK_STAGING_FOOD_PHOTO_ENABLED: undefined, TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: undefined }), 'openai');
+  assert.equal(foodPhotoMode({ ...env, VERCEL_ENV: 'production', OPENAI_API_KEY: undefined }), 'disabled');
+  assert.equal(foodPhotoMode({ SUPABASE_SERVICE_ROLE_KEY: key, NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321', AI_FOOD_LOCAL_MOCK: 'true' }), 'local_mock');
+  assert.equal(foodPhotoMode({ SUPABASE_SERVICE_ROLE_KEY: key, NEXT_PUBLIC_SUPABASE_URL: 'https://other.supabase.co', AI_FOOD_LOCAL_MOCK: 'true' }), 'disabled');
+});
+
+test('ineligible deployment and credential mismatches never contact Supabase', async () => {
+  let calls = 0;
+  const fetcher = async () => { calls++; return new Response('[]'); };
+  for (const patch of [{ VERCEL_ENV: 'production' }, { NEXT_PUBLIC_SUPABASE_URL: 'https://other.supabase.co' }, { TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: undefined }]) {
+    assert.equal((await runStagingFoodPhotoCleanup({ ...env, ...patch }, bearer, fetcher)).status, 404);
+  }
+  for (const auth of [null, 'Bearer wrong', secret, 'Bearer ' + secret + 'x']) {
+    assert.equal((await runStagingFoodPhotoCleanup(env, auth, fetcher)).status, 401);
+  }
+  assert.equal(calls, 0);
+});
+
+test('cleanup can be verified before AI is enabled; only fixed photo RPC called on empty queue', async () => {
+  const events = [];
+  const result = await runStagingFoodPhotoCleanup({ ...env, TFK_STAGING_FOOD_PHOTO_ENABLED: undefined }, bearer, async (input, opts) => {
+    const target = new URL(input);
+    events.push({ origin: target.origin, path: target.pathname, method: opts.method, body: JSON.parse(opts.body) });
+    assert.equal(opts.headers.Authorization, 'Bearer ' + key);
+    return Response.json([]);
+  });
+  assert.deepEqual(result, { status: 200, body: { examined: 0, cleared: 0, failed: 0 } });
+  assert.deepEqual(events, [{ origin: url, path: '/rest/v1/rpc/claim_food_photo_cleanup', method: 'POST', body: { p_limit: 20 } }]);
+});
+
+const row = {
+  id: '11111111-1111-4111-8111-111111111111',
+  user_id: '22222222-2222-4222-8222-222222222222',
+  attempts: 1, cleanup_claim: '33333333-3333-4333-8333-333333333333',
+  expires_at: '2020-01-01T00:00:00Z',
+};
+row.storage_path = `${row.user_id}/${row.id}-1.jpg`;
+
+test('expired synthetic object removed then matching lease completed, only three photo endpoints', async () => {
+  const calls = [];
+  const result = await runStagingFoodPhotoCleanup(env, bearer, async (input, opts) => {
+    const target = new URL(input);
+    assert.equal(target.origin, url);
+    calls.push({ path: target.pathname, method: opts.method, body: JSON.parse(opts.body) });
+    if (calls.length === 1) return Response.json([row]);
+    if (calls.length === 2) return Response.json([]);
+    if (calls.length === 3) return Response.json(true);
+    throw new Error('unexpected route');
+  });
+  assert.deepEqual(result, { status: 200, body: { examined: 1, cleared: 1, failed: 0 } });
+  assert.deepEqual(calls, [
+    { path: '/rest/v1/rpc/claim_food_photo_cleanup', method: 'POST', body: { p_limit: 20 } },
+    { path: '/storage/v1/object/food-analysis', method: 'DELETE', body: { prefixes: [row.storage_path] } },
+    { path: '/rest/v1/rpc/complete_food_photo_cleanup', method: 'POST', body: { p_id: row.id, p_user_id: row.user_id, p_claim: row.cleanup_claim, p_path: row.storage_path } },
+  ]);
+});
+
+test('future expiry, different owner path, invalid lease and attempts do not delete or acknowledge', async () => {
+  for (const patch of [
+    { expires_at: '2999-01-01T00:00:00Z' }, { storage_path: 'someone-else/private.jpg' },
+    { storage_path: row.storage_path + '/..' }, { cleanup_claim: 'bad' }, { attempts: 4 },
+  ]) {
+    let calls = 0;
+    const result = await runStagingFoodPhotoCleanup(env, bearer, async () => {
+      calls++;
+      return Response.json([{ ...row, ...patch }]);
+    });
+    assert.equal(calls, 1);
+    assert.deepEqual(result, { status: 503, body: { examined: 1, cleared: 0, failed: 1 } });
+  }
+});
+
+test('delete error does not acknowledge; backend failure responses are generic', async () => {
+  let calls = 0;
+  const failure = await runStagingFoodPhotoCleanup(env, bearer, async () => {
+    calls++;
+    return calls === 1 ? Response.json([row]) : new Response('PRIVATE', { status: 500 });
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(failure, { status: 503, body: { examined: 1, cleared: 0, failed: 1 } });
+  assert.deepEqual(await runStagingFoodPhotoCleanup(env, bearer, async () => new Response('PRIVATE', { status: 500 })), { status: 503, body: { error: 'Cleanup failed' } });
+  assert.deepEqual(await runStagingFoodPhotoCleanup(env, bearer, noFetch), { status: 503, body: { error: 'Cleanup failed' } });
+});
+
+test('bounded batch rejection and failed acknowledgement', async () => {
+  assert.deepEqual(await runStagingFoodPhotoCleanup(env, bearer, async () => Response.json(Array(21).fill(row))), { status: 503, body: { error: 'Cleanup failed' } });
+  let count = 0;
+  const result = await runStagingFoodPhotoCleanup(env, bearer, async () => {
+    count++;
+    return Response.json(count === 1 ? [{ ...row, storage_path: null }] : false);
+  });
+  assert.equal(count, 2);
+  assert.deepEqual(result, { status: 503, body: { examined: 1, cleared: 0, failed: 1 } });
+});
+
+test('route is POST only, no account deletion or body-controlled arguments, no cached response', () => {
+  const source = readFileSync(new URL('../app/api/internal/staging-food-photo-cleanup/route.ts', import.meta.url), 'utf8');
+  assert.match(source, /export async function POST/);
+  assert.doesNotMatch(source, /export async function GET|processAccountDeletions|request\.json\(/);
+  assert.match(source, /runStagingFoodPhotoCleanup\(process\.env, request\.headers\.get\('authorization'\)\)/);
+  assert.match(source, /'Cache-Control': 'no-store'/);
+  const service = readFileSync(new URL('../server/food-photo/service.ts', import.meta.url), 'utf8');
+  assert.match(service, /import \{ foodPhotoMode \} from '\.\/staging'/);
+  assert.match(service, /if\(mode==='disabled'\)throw/);
+});
