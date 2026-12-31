@@ -11,12 +11,12 @@ import { numericInputProps } from '../goals/numeric-input';
 import { completeOnboarding } from '../../server/actions/onboarding';
 
 const targetFields = [
-  { name: 'daily_calorie_target', label: 'Calories', placeholder: '1800', integer: true, allowZero: false },
-  { name: 'daily_protein_target', label: 'Protein (g)', placeholder: '140', integer: false, allowZero: true },
-  { name: 'daily_carbs_target', label: 'Carbohydrates (g)', placeholder: '180', integer: false, allowZero: true },
-  { name: 'daily_fat_target', label: 'Fat (g)', placeholder: '60', integer: false, allowZero: true },
-  { name: 'daily_water_target', label: 'Water', placeholder: '2500', integer: false, allowZero: false },
-  { name: 'daily_step_target', label: 'Steps', placeholder: '10000', integer: true, allowZero: true },
+  { name: 'daily_calorie_target', label: 'Calories (kcal)', integer: true, allowZero: false },
+  { name: 'daily_protein_target', label: 'Protein (g)', integer: false, allowZero: true },
+  { name: 'daily_carbs_target', label: 'Carbohydrates (g)', integer: false, allowZero: true },
+  { name: 'daily_fat_target', label: 'Fat (g)', integer: false, allowZero: true },
+  { name: 'daily_water_target', label: 'Water', integer: false, allowZero: false },
+  { name: 'daily_step_target', label: 'Steps', integer: true, allowZero: true },
 ] as const;
 
 function OnboardingStep({ number, title, children }: { number: number; title: string; children: ReactNode }) {
@@ -35,11 +35,11 @@ export function OnboardingForm({ profile }: { profile: Profile }) {
       <div className="grid gap-5 sm:grid-cols-2"><FormField id="date-of-birth" label="Date of birth"><Input id="date-of-birth" name="date_of_birth" required defaultValue={profile.date_of_birth ?? ''} type="date" /></FormField><FormField id="unit-system" label="Unit system" hint="Labels and saved values convert automatically."><Select id="unit-system" name="unit_system" value={units} onChange={(event) => setUnits(event.target.value as Profile['unit_system'])}>{unitOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></FormField></div>
     </OnboardingStep>
     <OnboardingStep number={2} title="Your Goal">
-      <FormField id="goal-type" label="Goal type"><Select id="goal-type" name="goal_type" defaultValue="lose_weight">{goalTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></FormField>
+      <FormField id="goal-type" label="Goal type"><Select id="goal-type" name="goal_type" defaultValue="" required><option value="" disabled>Choose your goal</option>{goalTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></FormField>
       <div className="grid gap-5 sm:grid-cols-3"><FormField id="starting-weight" label={`Starting weight (${weightUnit})`}><Input id="starting-weight" name="starting_weight" required type="number" {...numericInputProps(false, false)} /></FormField><FormField id="goal-weight" label={`Goal weight (${weightUnit})`}><Input id="goal-weight" name="goal_weight" required type="number" {...numericInputProps(false, false)} /></FormField><FormField id="height" label={`Height (${heightUnit})`}><Input id="height" name="height" required type="number" {...numericInputProps(false, false)} /></FormField></div>
-      <FormField id="activity-level" label="Activity level" hint="Choose the option that best reflects a typical week."><Select id="activity-level" name="activity_level" defaultValue="moderately_active">{activityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></FormField>
+      <FormField id="activity-level" label="Activity level" hint="Choose the option that best reflects a typical week."><Select id="activity-level" name="activity_level" defaultValue="" required><option value="" disabled>Choose your activity level</option>{activityOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></FormField>
     </OnboardingStep>
-    <OnboardingStep number={3} title="Daily Targets"><p className="text-sm leading-6 text-muted-foreground">Use the planning targets you already established. You can refine them later.</p><div className="grid gap-5 sm:grid-cols-2">{targetFields.map((target) => { const label = target.name === 'daily_water_target' ? `Water (${waterUnit})` : target.label; return <FormField key={target.name} id={target.name} label={label}><Input id={target.name} name={target.name} required type="number" placeholder={target.placeholder} {...numericInputProps(target.integer, target.allowZero)} /></FormField>; })}</div></OnboardingStep>
+    <OnboardingStep number={3} title="Daily Targets"><p className="text-sm leading-6 text-muted-foreground">Enter only targets you have established with an appropriate qualified professional. TFK does not calculate or recommend intake, weight or activity targets. If you do not have agreed targets, pause setup and seek professional guidance rather than guessing.</p><div className="grid gap-5 sm:grid-cols-2">{targetFields.map((target) => { const label = target.name === 'daily_water_target' ? `Water (${waterUnit})` : target.label; return <FormField key={target.name} id={target.name} label={label}><Input id={target.name} name={target.name} required type="number" placeholder="Your established target" {...numericInputProps(target.integer, target.allowZero)} /></FormField>; })}</div></OnboardingStep>
     <Card className="border-primary/20 bg-primary/5"><CardContent className="flex items-start gap-3"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-black text-primary-foreground">4</span><div><h2 className="font-bold">Review and continue</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Submitting saves your profile and active targets together, then opens Today. These values support planning and are not medical advice.</p></div></CardContent></Card>
     <SubmitButton className="w-full sm:w-fit sm:min-w-52" pendingLabel="Completing setup…">Complete setup</SubmitButton>
   </form>;
