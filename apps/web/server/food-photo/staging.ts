@@ -18,13 +18,35 @@ export function stagingPhotoCleanupConfig(env: Env) {
   return { url: STAGING_URL, key, secret, userId };
 }
 
+function previewRuntime(env: Env) {
+  return env.VERCEL_ENV === 'preview' || Boolean(env.VERCEL && env.VERCEL_ENV !== 'production');
+}
+
+/** Every preview pilot has a single canonical UUID, a short expiry and no retry.
+ * Existing claim_food_photo locks the owner and deduplicates a non-retry ID.
+ * Keep the expired pilot tombstone through the lifetime of any enabled preview. */
+export function stagingPhotoPilotId(env: Env, userId?: string, now = Date.now()): string | undefined {
+  if (!previewRuntime(env)) return undefined;
+  const config = stagingPhotoCleanupConfig(env);
+  const id = env.TFK_STAGING_FOOD_PHOTO_ANALYSIS_ID;
+  const deadline = Date.parse(env.TFK_STAGING_FOOD_PHOTO_PILOT_EXPIRES_AT ?? '');
+  if (!config || userId !== config.userId || env.TFK_STAGING_FOOD_PHOTO_ENABLED !== 'true' ||
+      !id || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id) ||
+      !Number.isFinite(deadline) || deadline <= now || deadline > now + 30 * 60 * 1000) return undefined;
+  return id;
+}
+
+/** Never relax production/local behavior; enforce the exact preview pilot ID
+ * again at the server service boundary. */
+export function stagingPhotoRequestAllowed(env: Env, userId: string, id: string, retry: boolean) {
+  if (!previewRuntime(env)) return true;
+  return !retry && stagingPhotoPilotId(env, userId) === id;
+}
+
 export function foodPhotoMode(env: Env = process.env, userId?: string): 'openai' | 'local_mock' | 'disabled' {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return 'disabled';
   // An externally supplied AI key must not activate preview AI on a different database.
-  if (env.VERCEL_ENV === 'preview' || (env.VERCEL && env.VERCEL_ENV !== 'production')) {
-    const config = stagingPhotoCleanupConfig(env);
-    if (!config || userId !== config.userId || env.TFK_STAGING_FOOD_PHOTO_ENABLED !== 'true') return 'disabled';
-  }
+  if (previewRuntime(env) && !stagingPhotoPilotId(env, userId)) return 'disabled';
   const url = env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   if (!env.VERCEL && env.AI_FOOD_LOCAL_MOCK === 'true' && /^http:\/\/(127\.0\.0\.1|localhost):/.test(url)) return 'local_mock';
   return env.OPENAI_API_KEY && env.AI_FOOD_MODEL ? 'openai' : 'disabled';

@@ -30,6 +30,8 @@ migration are authorized by this runbook.
    | TFK_STAGING_FOOD_PHOTO_TEST_USER_ID | Exact confirmed synthetic Premium QA user UUID, copied privately from TFH Staging Auth |
    | TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET | Unique random secret, at least 32 characters, distinct from all other keys |
    | TFK_STAGING_FOOD_PHOTO_ENABLED | false until the gates below pass |
+   | TFK_STAGING_FOOD_PHOTO_ANALYSIS_ID | One new canonical UUIDv4 for an approved bounded pilot |
+   | TFK_STAGING_FOOD_PHOTO_PILOT_EXPIRES_AT | ISO timestamp at most 30 minutes in the future; runtime expires fail-closed |
 
    Do not commit secrets, test identities, passwords, share tokens or
    configuration values containing credentials to Git, logs, chat, or
@@ -87,3 +89,23 @@ when no longer needed.
 The latest automated evidence and exact build SHA belong in PR #43.
 Production rollout, global cleanup and actual commercial activation require
 their own owner review and operational sign-off.
+
+## Jan 1 verified manual runner and one-shot pilot guard
+
+See `supabase/qa/manual-staging-photo-retention.md` for the actual synthetic
+retention rehearsal. Scope is fixed to one authorized synthetic account and
+fixture. The runner was disabled after successful deletion. A recurring
+runner and alert delivery still must be verified before broader activation.
+
+For an explicitly approved one-call pilot, use a fresh analysis ID, exact
+Preview branch, confirmed synthetic Premium actor, and short deadline. The
+server rejects all other IDs and all explicit preview retries; the existing
+owner-locked non-retry claim deduplicates even concurrent requests. Do not
+remove the pilot's expired tombstone while any enabled immutable deployment
+may still be reachable. After the single submission (success or failure),
+turn the flag off and rebuild the exact branch, verify disabled UI, and
+expire/clear only that pilot record with the owner-approved manual runner.
+Never retry a failed or interrupted provider request within this pilot.
+The disabled key/ID/deadline are not public env values. Vercel settings only
+affect newly built deployments; the fixed ID, no-retry rule, retained
+tombstone and runtime deadline protect previously built pilot previews.

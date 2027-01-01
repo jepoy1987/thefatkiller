@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { foodPhotoMode, runStagingFoodPhotoCleanup, stagingPhotoCleanupConfig } from '../server/food-photo/staging.ts';
+import { foodPhotoMode, runStagingFoodPhotoCleanup, stagingPhotoCleanupConfig, stagingPhotoPilotId, stagingPhotoRequestAllowed } from '../server/food-photo/staging.ts';
 
 const url = 'https://nxppfepdgvevlmthzacc.supabase.co';
 const secret = 'staging-test-secret-only'.repeat(3);
 const key = 'mock-service-key';
 const userId = '22222222-2222-4222-8222-222222222222';
+const pilotId = '55555555-5555-4555-8555-555555555555';
 const env = {
   VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'owner/phase2-integrated-qa', NEXT_PUBLIC_SUPABASE_URL: url,
   TFK_STAGING_FOOD_PHOTO_TEST_USER_ID: userId,
   SUPABASE_SERVICE_ROLE_KEY: key, TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: secret,
-  TFK_STAGING_FOOD_PHOTO_ENABLED: 'true', OPENAI_API_KEY: 'mock-ai-key', AI_FOOD_MODEL: 'mock-model',
+  TFK_STAGING_FOOD_PHOTO_ENABLED: 'true', TFK_STAGING_FOOD_PHOTO_ANALYSIS_ID: pilotId, TFK_STAGING_FOOD_PHOTO_PILOT_EXPIRES_AT: new Date(Date.now()+15*60*1000).toISOString(), OPENAI_API_KEY: 'mock-ai-key', AI_FOOD_MODEL: 'mock-model',
 };
 const bearer = `Bearer ${secret}`;
 const noFetch = async () => { throw new Error('unexpected external request'); };
@@ -40,6 +41,9 @@ test('AI preview stays disabled without explicit opt-in, valid isolated config, 
   assert.equal(foodPhotoMode(env, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'), 'disabled');
   for (const patch of [
     { TFK_STAGING_FOOD_PHOTO_ENABLED: undefined }, { TFK_STAGING_FOOD_PHOTO_ENABLED: '1' },
+    { TFK_STAGING_FOOD_PHOTO_ANALYSIS_ID: undefined }, { TFK_STAGING_FOOD_PHOTO_ANALYSIS_ID: 'invalid' },
+    { TFK_STAGING_FOOD_PHOTO_PILOT_EXPIRES_AT: undefined }, { TFK_STAGING_FOOD_PHOTO_PILOT_EXPIRES_AT: '2000-01-01T00:00:00Z' },
+    { TFK_STAGING_FOOD_PHOTO_PILOT_EXPIRES_AT: '2999-01-01T00:00:00Z' },
     { NEXT_PUBLIC_SUPABASE_URL: 'https://other.supabase.co' },
     { SUPABASE_URL: 'https://other.supabase.co' },
     { TFK_STAGING_FOOD_PHOTO_CLEANUP_SECRET: undefined }, { SUPABASE_SERVICE_ROLE_KEY: '' },
@@ -155,7 +159,7 @@ test('route is POST only, no account deletion or body-controlled arguments, no c
   assert.match(source, /runStagingFoodPhotoCleanup\(process\.env, request\.headers\.get\('authorization'\)\)/);
   assert.match(source, /'Cache-Control': 'no-store'/);
   const service = readFileSync(new URL('../server/food-photo/service.ts', import.meta.url), 'utf8');
-  assert.match(service, /import \{ foodPhotoMode \} from '\.\/staging'/);
+  assert.match(service, /import \{ foodPhotoMode, stagingPhotoRequestAllowed \} from '\.\/staging'/);
   assert.match(service, /if\(mode==='disabled'\)throw/);
 });
 
@@ -168,4 +172,20 @@ test('all preview entry points provide authenticated actor and deny before uploa
   assert.ok(route.indexOf('foodPhotoMode(process.env,user.id)') < route.indexOf('formData()'));
   const service = readFileSync(new URL('../server/food-photo/service.ts', import.meta.url), 'utf8');
   assert.match(service, /foodPhotoMode\(process\.env,userId\)/);
+});
+
+test('preview pilot admits only its exact ID once per claim and forbids all explicit retries', () => {
+  assert.equal(stagingPhotoPilotId(env,userId),pilotId);
+  assert.equal(stagingPhotoRequestAllowed(env,userId,pilotId,false),true);
+  assert.equal(stagingPhotoRequestAllowed(env,userId,pilotId,true),false);
+  assert.equal(stagingPhotoRequestAllowed(env,userId,'66666666-6666-4666-8666-666666666666',false),false);
+  assert.equal(stagingPhotoRequestAllowed(env,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',pilotId,false),false);
+  assert.equal(stagingPhotoRequestAllowed({...env,TFK_STAGING_FOOD_PHOTO_ENABLED:'false'},userId,pilotId,false),false);
+  assert.equal(stagingPhotoPilotId({...env,TFK_STAGING_FOOD_PHOTO_PILOT_EXPIRES_AT:new Date(100000).toISOString()},userId,100000),undefined);
+  assert.equal(stagingPhotoRequestAllowed({...env,VERCEL_ENV:'production'},userId,pilotId,true),true);
+  assert.equal(stagingPhotoRequestAllowed({},userId,pilotId,true),true);
+  const route=readFileSync(new URL('../app/nutrition/photo/analyze/route.ts',import.meta.url),'utf8');
+  assert.ok(route.indexOf('stagingPhotoRequestAllowed(process.env,user.id,id,retry)')<route.indexOf('await prepareFoodPhoto'));
+  const service=readFileSync(new URL('../server/food-photo/service.ts',import.meta.url),'utf8');
+  assert.ok(service.indexOf('stagingPhotoRequestAllowed(process.env,userId,id,retry)')<service.indexOf('await cleanupFoodPhotos(userId)'));
 });
