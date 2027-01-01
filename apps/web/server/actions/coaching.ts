@@ -46,12 +46,14 @@ export async function saveCoachNote(data:FormData) {
   if(error) redirectWithError(path,'Note could not be saved.'); finish(path,'Note saved.');
 }
 
-// Keep the privacy write identical; confirm the result before navigating.
+// Bind explicit confirmation to the relationship shown to the member.
 export async function confirmCoachingPrivacy(data:FormData):Promise<MutationResult> {
   const parsed=coachingPrivacySchema.safeParse({share_progress:checked(data,'share_progress'),share_nutrition:checked(data,'share_nutrition'),share_accountability:checked(data,'share_accountability'),share_glp1_summary:checked(data,'share_glp1_summary'),share_glp1_details:false});
   if(!parsed.success) return rejectedMutation('Invalid sharing settings.');
-  const supabase=(await createClient()); const user=await requireUser(supabase);
-  const {error}=await supabase.from('coaching_privacy_settings').upsert({user_id:user.id,...parsed.data!});
+  const supabase=(await createClient()); await requireUser(supabase);
+  const relationshipId=formValue(data,'relationship_id');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(relationshipId)) return rejectedMutation('Invalid coaching relationship.');
+  const {error}=await supabase.rpc('save_coaching_privacy',{p_relationship_id:relationshipId,p_share_progress:parsed.data.share_progress,p_share_nutrition:parsed.data.share_nutrition,p_share_accountability:parsed.data.share_accountability,p_share_glp1_summary:parsed.data.share_glp1_summary});
   if(error) return mutationWriteFailure(error,'Sharing settings could not be updated.');
   return confirmedMutation('/coaching?message='+encodeURIComponent('Sharing settings updated.'));
 }

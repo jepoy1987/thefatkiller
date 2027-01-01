@@ -50,13 +50,15 @@ test('billing copy no longer marks existing training and coach features future, 
   assert.match(source, /matrix.filter/);
 });
 
-test('sharing confirms the existing authenticated write before navigating and preserves the fallback', () => {
+test('sharing confirms the relationship-bound authenticated write before navigating and preserves the fallback', () => {
   const action = read('../server/actions/coaching.ts');
   const body = action.split('export async function confirmCoachingPrivacy')[1].split('export async function updateCoachingPrivacy')[0];
   assert.match(body, /coachingPrivacySchema\.safeParse/);
   assert.match(body, /share_glp1_details:false/);
-  assert.match(body, /const user=await requireUser\(supabase\)/);
-  assert.match(body, /upsert\(\{user_id:user\.id,\.\.\.parsed\.data!\}\)/);
+  assert.match(body, /await requireUser\(supabase\)/);
+  assert.match(body, /rpc\('save_coaching_privacy',\{p_relationship_id:relationshipId/);
+  assert.doesNotMatch(body, /\.upsert\(/);
+  assert.match(body, /formValue\(data,'relationship_id'\)/);
   assert.match(body, /if\(error\) return mutationWriteFailure/);
   assert.match(body, /return confirmedMutation\('\/coaching\?message='/);
   assert.doesNotMatch(body, /redirect\(/);

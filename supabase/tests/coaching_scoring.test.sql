@@ -9,7 +9,8 @@ insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_co
 update public.user_roles set role='coach' where user_id='91111111-1111-4111-8111-111111111111';
 insert into public.user_subscriptions(user_id,plan_id,status,provider) select '91111111-1111-4111-8111-111111111111',id,'active','internal' from public.plans where code='coach';
 insert into public.coach_client_relationships(coach_user_id,client_user_id,status,started_at) values('91111111-1111-4111-8111-111111111111','92222222-2222-4222-8222-222222222222','active',now());
-insert into public.coaching_privacy_settings(user_id) values('92222222-2222-4222-8222-222222222222');
+insert into public.coaching_privacy_settings(user_id,share_progress,share_nutrition,share_accountability,confirmed_relationship_id,confirmed_at)
+ select '92222222-2222-4222-8222-222222222222',true,true,true,id,now() from public.coach_client_relationships where client_user_id='92222222-2222-4222-8222-222222222222' and status='active';
 update public.profiles set timezone='UTC' where id='92222222-2222-4222-8222-222222222222';
 insert into public.habits(id,user_id,name,created_at) values('94444444-4444-4444-8444-444444444444','92222222-2222-4222-8222-222222222222','Daily fixture',now()-interval '30 days');
 insert into public.habit_completions(habit_id,user_id,completed_on) values('94444444-4444-4444-8444-444444444444','92222222-2222-4222-8222-222222222222',current_date);
@@ -24,7 +25,7 @@ select set_config('qa.coach_input',(public.get_coach_client_summary('92222222-22
 select set_config('request.jwt.claim.sub','92222222-2222-4222-8222-222222222222',true);
 select is(public.get_accountability_score_input(),current_setting('qa.coach_input')::jsonb,'Owner and assigned coach receive identical canonical scoring inputs');
 select throws_ok($$select public.get_coach_dashboard()$$,'42501',null,'Client cannot access coach dashboard');
-update public.coaching_privacy_settings set share_nutrition=false where user_id=auth.uid();
+select public.save_coaching_privacy((select id from public.coach_client_relationships where status='active'),true,false,true,false);
 select set_config('request.jwt.claim.sub','91111111-1111-4111-8111-111111111111',true);
 select is((public.get_coach_client_summary('92222222-2222-4222-8222-222222222222')->'score_input')::text,'null','Withheld nutrition removes all full-score inputs');
 select is((public.get_coach_client_summary('92222222-2222-4222-8222-222222222222')->'availability'->>'nutrition')::boolean,false,'Withheld category explicitly unavailable');
