@@ -1,97 +1,97 @@
 # Stripe sandbox adapter — commercial launch work, NOT payment enablement
 
-**Status: disconnected, mock-verified adapter and checkout coordinator only.** No route, database
-migration, UI button, account, test price, provider call or payment has been
-created by this change. Do not set the enable flag until the following
-acceptance gates are implemented and tested. Do not deploy this draft to
-production. No final prices, terms or plan packaging are approved here.
+**Status: disconnected, staging persistence and server repository mock-tested.
+No checkout/webhook/portal route, actual provider call, test price,
+subscription entitlement grant or live payment is enabled.** The user has
+not yet configured a Stripe sandbox account. No plan price or terms are
+approved here. Do not release this draft to production.
 
-## Implemented adapter
+## Implemented and verified within stated scope
 
-- Refuses every environment other than exact TFH Staging on the dedicated
-  owner/phase3-stripe-sandbox Vercel preview branch, even if a key is provided.
-  Requires an explicit opt-in, a test-mode secret/restricted key, pinned
-  version 2024-06-20, exact branch origin, sandbox price and portal configuration.
-- Requests only fixed Stripe REST endpoints with server-selected identifiers;
-  checks sandbox mode in every response. No request body can select price,
-  redirect, role, account or environment. Customer creation sends an opaque
-  random binding ID, not names, email addresses, health data or plan roles.
-- Idempotency keys use persisted random checkout/customer/portal reservation IDs.
-  Checkout and subscription metadata also bind the reservation. The checkout
-  coordinator requires a durable atomic claim/fence, a first-attempt clock and
-  conservative 23-hour retry ceiling, and re-reads the provider session before
-  returning a link. Completed sessions only await reconciliation; expired
-  sessions do not immediately start a new checkout. No hosted URL is passed
-  to the durable repository. A provider idempotency key alone does not prevent
-  two different sessions; the repository contract is not implemented.
-- Checkout permits one recurring Premium item and card tests only. A return
-  URL is never proof of payment. Portal configuration must deny plan changes
-  and pauses and permit cancellation at period end.
-- Verifies raw webhook bytes with timestamp tolerance and constant-time
-  HMAC comparison. Rejects live, wrong-account/context and wrong-version
-  events. Extracts only event/subscription/customer references. The caller
-  must enforce the byte limit while streaming BEFORE passing bytes here.
-- A fresh canonical subscription is read from Stripe using an independently
-  stored binding. Maps statuses to existing TFK subscription statuses and
-  requires known price, quantity, period end, and trial end before an active
-  grant. Unknown product, collection pause or incomplete trial is ineligible.
-  No database writes or entitlement changes are implemented.
+- Exact TFH Staging, dedicated `owner/phase3-stripe-sandbox` Vercel Preview
+  branch and explicit test-mode opt-in guard. The integrated QA branch cannot
+  activate billing. The provider adapter requires a test key, pinned API
+  version 2024-06-20, exact branch origin, test price and portal configuration.
+- Fixed provider REST endpoints, server-selected IDs and sandbox responses.
+  No request-selected price, role, account or redirect; provider customer
+  metadata uses opaque random binding IDs, not health or identity data.
+- Mock-tested checkout coordinator uses durable reservation, canonical
+  customer/session readback, stable idempotency keys, fencing, first-attempt
+  clock and conservative 23-hour retry ceiling. Never releases ambiguous
+  sessions just because local time expired; completed checkout awaits
+  reconciliation rather than grants access. No stored checkout URL.
+- Mock-tested canonical signed-event reconciliation uses bounded raw
+  signature verification, persisted binding and checkout, a shared per-binding
+  lease/fence, canonical Stripe readback, normalized state, event receipt
+  and stale/replay rejection. A browser return is not proof of payment.
+- Owner-authorized TFH Staging migrations
+  `20270101031230_private_stripe_sandbox_reservations.sql` and
+  `20270101042524_service_stripe_sandbox_bridge.sql` add three private,
+  RLS-enabled tables, six private functions and six fixed typed public
+  service-role-only wrappers. No ordinary role/table access, no seeded
+  allowed users, no raw event or hosted checkout URL retention and no
+  entitlement grant. The private schema does not need exposing.
+- A server-only repository/factory maps the six fixed RPCs to normalized
+  parameters and validates returned claims and acknowledgement. No caller
+  connects it to a route; browser cannot activate it. Mock network only.
 
-## Remaining server/database gates — required, not optional
+See `supabase/qa/private_stripe_sandbox_reservations.md` and
+`supabase/qa/service_stripe_sandbox_bridge.md` for the rollback-only
+50-assertion fixture, service bridge grants, actual anon/authenticated
+denials and unchanged membership checksum/empty post-rollback tables.
+Run `node --test apps/web/tests/stripe-sandbox*.test.js` in the installed
+workspace. The combined PR evidence records the exact tested source,
+not actual Stripe transactions, full workspace QA or parallel-load testing.
 
-1. Implement service-only, RLS-protected sandbox billing binding and per-user
-   checkout reservation tables/RPCs. Use only separately approved synthetic
-   accounts (not users identified by a client-supplied email or UUID). Verify
-   server-authenticated identity and account active/not deleting. Preserve
-   existing internal grants and reject accounts with an existing nonterminal
-   subscription. A dedicated Free synthetic checkout account is needed.
-2. Atomically reserve a unique pending checkout per binding; persist and reuse
-   the same reservation and provider ID across retries, including crashes
-   between provider response and DB commit. Never release merely because
-   local time elapsed; retrieve the actual session/subscription and reconcile
-   status. Test concurrent clicks and ambiguous provider failures. Do not
-   retry a stale Stripe idempotency key beyond its supported lifetime without
-   reconciliation. Portal access requires the persisted owner binding.
-3. Add service-only durable unique event receipt, per-binding serial lease with
-   fencing, and transactional canonical snapshot upsert. Fetch authoritative
-   Stripe state only AFTER claiming the lease; prevent stale snapshot commits
-   and verify immutable customer, subscription and owner mapping. Do not
-   overwrite internal/manual/other provider rows. Deduplicate event IDs
-   and handle simultaneous/out-of-order events and terminal-state replays,
-   including equal event timestamps. No access grant from event payload,
-   browser redirect, client input or unrecognized/missing price.
-4. Implement authenticated POST-only same-origin checkout and portal actions,
-   stream-limited POST-only webhook, bounded retry, sanitized count-only
-   telemetry and reliable reconciliation/alert delivery. Maintain Vercel
-   preview protection; webhook ingress needs an explicitly authorized
-   secure integration on the sandbox URL, not a public main app bypass.
-5. Explicitly configure the sandbox account and one placeholder recurring
-   Premium price; validate the tested API contract/SDK versus the configured
-   webhook version, card-only test method, test keys, test portal, webhook
-   signature and endpoint delivery. No real payment, live secret or price.
-6. Verify entitlement lifecycle: successful payment, duplicate checkout,
-   payment failure, recovery, cancellation at period end, expiry, replay,
-   invalid/expired signature, wrong owner, missing price, provider outage,
-   interrupted transaction, deletion conflict. Test both DB and UI, including
-   Free blocked from Premium, coach role independent, and no unrelated data.
-7. Independently review production activation design; change nothing in
-   production until the owner approves a separate release and final terms,
-   prices, refund/cancellation policy, tax decisions, support and legal review.
+## Remaining launch gates
 
-Credentials (names only, exact branch Preview scope): TFK_STRIPE_SANDBOX_ENABLED
-(default off), TFK_STRIPE_SANDBOX_SECRET_KEY (test only),
-TFK_STRIPE_SANDBOX_WEBHOOK_SECRET, TFK_STRIPE_SANDBOX_PREMIUM_PRICE_ID,
-TFK_STRIPE_SANDBOX_PORTAL_CONFIGURATION_ID, TFK_STRIPE_SANDBOX_ORIGIN.
-Keep keys in secure Vercel inputs; never paste into chat or code. No new paid
-service or production configuration is authorized by this document.
+1. Owner creates/configures the dedicated Stripe sandbox and authorizes
+   a separate isolated branch preview and one synthetic Free checkout
+   identity. Verify test account/API version, approved test-only product,
+   placeholder recurring price, card test method and portal settings
+   (no plan changes/pauses; cancellation at period end). Keep billing flags
+   off until complete. Do not create live prices, apply a commercial
+   entitlement or collect payment data.
+2. Implement and review authenticated POST-only same-origin checkout
+   and portal actions and bounded raw-body POST-only webhook. Bind server
+   identity, account active/not deleting, allowlisted test user and prior
+   nonterminal subscription checks. Keep Preview protected; use a separately
+   approved secure webhook ingress without public main-app bypass. Ensure
+   sanitized count-only telemetry and bounded retries.
+3. Validate actual service-auth PostgREST bridge and legitimate signed event
+   delivery, unique atomic reservation and event receipt, simultaneous
+   clicks/events, expired leases, ambiguous creates, interrupted commits,
+   stale/out-of-order/replayed events, and safe reconciliation. Verify no
+   unrelated data or entitlement writes. No provider payloads in logs.
+4. Implement and independently review the separately authorized subscription
+   lifecycle/access-grant contract; never overwrite internal/manual/other
+   provider entitlement data. Confirm payment failure, recovery, cancellation
+   at period end, expiry, wrong owner, bad signatures, missing/unapproved
+   price and account-deletion conflict. Verify Free vs Premium and Coach
+   isolation and no live charges. Current mock modules and private store
+   intentionally do not grant actual access.
+5. Exercise real sandbox checkout, failure/cancel/recovery, portal, webhook
+   verification, reconciliation, alerts and restore in the isolated preview.
+   Do not use production keys or customer records.
+6. Owner/professional review final paid package, terms, prices,
+   cancellation/refunds/tax/legal/support and launch approval. Prepare a
+   separate approved production activation plan; never merge or deploy
+   simply because Preview builds succeed.
 
-Local verification: 14 adapter tests with entirely mocked fetch and 8 checkout
-coordinator tests with a mock atomic repository,
-including signature failures, environment guard, customer/price ownership,
-checkout/portal URL guard, state mapping and generic failure behavior.
-No real provider calls. Durable atomicity, lease expiry, unique SQL constraints,
-provider webhook reconciliation and real route authorization are not proven by
-the mock repository. Full workspace tests and hosted billing QA remain
-unverified. Reference: https://docs.stripe.com/webhooks,
+## Credentials — exact dedicated sandbox branch Preview only
+
+Names only; none should be exposed to the browser or committed:
+`TFK_STRIPE_SANDBOX_ENABLED` (off),
+`TFK_STRIPE_SANDBOX_DB_ENABLED` (off),
+`TFK_STRIPE_SANDBOX_DB_SERVICE_KEY` (dedicated server-side staging credential),
+`TFK_STRIPE_SANDBOX_SECRET_KEY` (test only),
+`TFK_STRIPE_SANDBOX_WEBHOOK_SECRET`,
+`TFK_STRIPE_SANDBOX_PREMIUM_PRICE_ID`,
+`TFK_STRIPE_SANDBOX_PORTAL_CONFIGURATION_ID`,
+`TFK_STRIPE_SANDBOX_ORIGIN`.
+Owner enters secrets securely; no live account, new paid service, webhook
+access expansion or production change is authorized by this document.
+
+Provider references: https://docs.stripe.com/webhooks,
 https://docs.stripe.com/api/idempotent_requests,
 https://docs.stripe.com/api/subscriptions/object?api-version=2024-06-20.
