@@ -83,5 +83,6 @@ case "${2:-}" in
   --privacy) python "$CHECKOUT/supabase/verification/storage_privacy_local.py" ;;
   --legacy-revocation) python "$CHECKOUT/supabase/verification/storage_legacy_revocation_local.py" ;;
   --encrypted-recovery) python "$CHECKOUT/supabase/verification/storage_encrypted_recovery_local.py" ;;
+  --deletion-reconciliation) python "$CHECKOUT/supabase/verification/storage_deletion_reconciliation_local.py" ;;
   *) echo "Unknown rehearsal mode"; exit 1 ;;
 esac
