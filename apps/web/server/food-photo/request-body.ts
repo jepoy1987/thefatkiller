@@ -1,6 +1,6 @@
 // Limit the request stream before multipart decoding. All limits are chosen
 // by the server, never by request parameters. No upload bytes are logged.
-type BodyResult = { ok: true; bytes: Uint8Array<ArrayBuffer> }
+type BodyResult = { ok: true; bytes: Uint8Array }
   | { ok: false; status: 400 | 408 | 413 | 415; error: string };
 
 const MAX_CHUNKS = 8192;
