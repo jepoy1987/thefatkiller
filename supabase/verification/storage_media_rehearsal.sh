@@ -78,4 +78,8 @@ echo "Managed event trigger preflight (function | trigger count): $(cat "$R/loca
 export TFK_LOCAL_AUTH_BIN="$AUTH_BUNDLE/bin/auth" TFK_DISPOSABLE_LOCAL=1 TFK_DR_WORKDIR="$R/dr"
 printf "synthetic-only\n" > "$PGDATA/.tfk-disposable-dr"
 export TFK_LOCAL_STORAGE_BIN="$STORAGE_BUNDLE/bin/storage" TFK_MEDIA_BACKEND="$R/storage-local"
-python "$CHECKOUT/supabase/verification/storage_media_rehearsal.py"
+case "${2:-}" in
+  "") python "$CHECKOUT/supabase/verification/storage_media_rehearsal.py" ;;
+  --privacy) python "$CHECKOUT/supabase/verification/storage_privacy_local.py" ;;
+  *) echo "Unknown rehearsal mode"; exit 1 ;;
+esac
