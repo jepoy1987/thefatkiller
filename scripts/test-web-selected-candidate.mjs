@@ -1,0 +1,54 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createHash,generateKeyPairSync} from 'node:crypto';
+import {keyFingerprint} from './web-release-provenance.mjs';
+import {checkCredentials,signSelection,verifySelection} from './web-selected-candidate.mjs';
+const hash=s=>createHash('sha256').update(s).digest();
+function fixture(t){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'tfk-selected-fixture-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const expected={},files={};
+ for(const app of ['web','website']){
+  const dir=path.join(root,'apps',app,'.next');fs.mkdirSync(path.join(dir,'server'),{recursive:true});
+  const action=hash(app+'action').toString('base64');expected[app]=action;
+  const data={node:{fixture:{workers:{}}},edge:{},encryptionKey:action};
+  const p=path.join(dir,'server/server-reference-manifest.json'),j=path.join(dir,'server/server-reference-manifest.js'),v=path.join(dir,'prerender-manifest.json');
+  const actionWrite=x=>{fs.writeFileSync(p,JSON.stringify(x));fs.writeFileSync(j,'self.__RSC_SERVER_MANIFEST='+JSON.stringify(JSON.stringify({...x,encryptionKey:'process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY'})));};
+  actionWrite(data);
+  const preview={previewModeId:hash(app+'id').toString('hex').slice(0,32),previewModeSigningKey:hash(app+'sign').toString('hex'),previewModeEncryptionKey:hash(app+'encrypt').toString('hex')};
+  fs.writeFileSync(v,JSON.stringify({routes:{},preview}));files[app]={p,j,v,data,preview,actionWrite};
+ }
+ return {root,expected,files};
+}
+test('valid per-app keys and preview shapes',t=>{const f=fixture(t),r=checkCredentials(f.root,f.expected);assert.equal(r.distinctCredentialValues,8);assert.equal(r.expectedActionInputsChecked,true);assert.equal(JSON.stringify(r).includes(f.expected.web),false);});
+test('independent no expected-key values required for shape check',t=>{const f=fixture(t);assert.equal(checkCredentials(f.root).expectedActionInputsChecked,false);});
+test('wrong supplied key rejected',t=>{const f=fixture(t);assert.throws(()=>checkCredentials(f.root,{...f.expected,web:f.expected.website}));});
+test('cross-app action key reuse rejected',t=>{const f=fixture(t);f.files.web.actionWrite({...f.files.web.data,encryptionKey:f.expected.website});assert.throws(()=>checkCredentials(f.root));});
+test('incorrect key length rejected',t=>{const f=fixture(t);f.files.web.actionWrite({...f.files.web.data,encryptionKey:'YWJj'});assert.throws(()=>checkCredentials(f.root));});
+test('noncanonical base64 rejected',t=>{const f=fixture(t);f.files.web.actionWrite({...f.files.web.data,encryptionKey:f.expected.web.replace(/=$/,'')});assert.throws(()=>checkCredentials(f.root));});
+test('constant action placeholder rejected',t=>{const f=fixture(t);f.files.web.actionWrite({...f.files.web.data,encryptionKey:Buffer.alloc(32).toString('base64')});assert.throws(()=>checkCredentials(f.root));});
+test('altered action wrapper rejected',t=>{const f=fixture(t);fs.writeFileSync(f.files.web.j,'self.__RSC_SERVER_MANIFEST='+JSON.stringify(JSON.stringify({...f.files.web.data,node:{},encryptionKey:'process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY'})));assert.throws(()=>checkCredentials(f.root));});
+test('raw action key exposed in JS wrapper rejected',t=>{const f=fixture(t);fs.writeFileSync(f.files.web.j,'self.__RSC_SERVER_MANIFEST='+JSON.stringify(JSON.stringify(f.files.web.data)));assert.throws(()=>checkCredentials(f.root));});
+test('executable wrapper suffix rejected',t=>{const f=fixture(t);fs.appendFileSync(f.files.web.j,';unknown()');assert.throws(()=>checkCredentials(f.root));});
+test('duplicate action key field rejected',t=>{const f=fixture(t);fs.appendFileSync(f.files.web.p,' ');const s=fs.readFileSync(f.files.web.p,'utf8').trim().slice(0,-1)+',"encryptionKey":"'+f.expected.web+'"}';fs.writeFileSync(f.files.web.p,s);assert.throws(()=>checkCredentials(f.root));});
+test('preview field reuse across apps rejected',t=>{const f=fixture(t);fs.writeFileSync(f.files.web.v,JSON.stringify({preview:{...f.files.web.preview,previewModeId:f.files.website.preview.previewModeId}}));assert.throws(()=>checkCredentials(f.root));});
+test('preview reuse of action bytes rejected',t=>{const f=fixture(t);fs.writeFileSync(f.files.web.v,JSON.stringify({preview:{...f.files.web.preview,previewModeSigningKey:Buffer.from(f.expected.web,'base64').toString('hex')}}));assert.throws(()=>checkCredentials(f.root));});
+test('preview extra field rejected',t=>{const f=fixture(t);fs.writeFileSync(f.files.web.v,JSON.stringify({preview:{...f.files.web.preview,extra:'x'}}));assert.throws(()=>checkCredentials(f.root));});
+test('preview wrong length rejected',t=>{const f=fixture(t);fs.writeFileSync(f.files.web.v,JSON.stringify({preview:{...f.files.web.preview,previewModeId:'ab'}}));assert.throws(()=>checkCredentials(f.root));});
+test('linked credential manifest rejected',t=>{const f=fixture(t);fs.unlinkSync(f.files.web.v);fs.symlinkSync(f.files.website.v,f.files.web.v);assert.throws(()=>checkCredentials(f.root));});
+const h='a'.repeat(64),credentialBinding={apps:{web:{actionKeyValid:true,previewFields:3,wrapperReferenceVerified:true},website:{actionKeyValid:true,previewFields:3,wrapperReferenceVerified:true}},distinctCredentialValues:8,expectedActionInputsChecked:true};
+const statement={schema:1,scope:'local-selected-synthetic-candidate-not-release-authority',inputSha256:h,runnerSha256:h,toolchainPinSha256:h,nonsecretPolicySha256:h,buildStatementSha256:h,buildPin:h,packagePin:h,packageManifestSha256:h,archiveSha256:h,installedTree:{sha256:h},originalInstallRoot:'/private/source',credentialBinding,releaseReady:false,releaseBlockers:['prior-independent-strict-byte-gate-unresolved','production-signing-and-runtime-trust-not-authorized','operational-and-commercial-release-approval-pending']};
+const keys=generateKeyPairSync('ed25519'),pin=keyFingerprint(keys.publicKey);
+const fresh=()=>signSelection(structuredClone(statement),keys.privateKey);
+test('valid signed selection and release remains blocked',()=>assert.deepEqual(verifySelection(fresh(),keys.publicKey,pin),statement));
+test('wrong selection key pin rejected',()=>assert.throws(()=>verifySelection(fresh(),keys.publicKey,'0'.repeat(64))));
+test('substituted key rejected',()=>assert.throws(()=>verifySelection(fresh(),generateKeyPairSync('ed25519').publicKey,pin)));
+test('tampered archive digest rejected',()=>{const s=fresh();s.statement.archiveSha256='b'.repeat(64);assert.throws(()=>verifySelection(s,keys.publicKey,pin));});
+test('tampered build proof binding rejected',()=>{const s=fresh();s.statement.buildStatementSha256='b'.repeat(64);assert.throws(()=>verifySelection(s,keys.publicKey,pin));});
+test('forged signature rejected',()=>{const s=fresh();s.signature=Buffer.alloc(64).toString('base64');assert.throws(()=>verifySelection(s,keys.publicKey,pin));});
+test('selection cannot declare release ready even when signed by same owner',()=>assert.throws(()=>signSelection({...statement,releaseReady:true},keys.privateKey)));
+test('selection cannot omit blocking gates',()=>assert.throws(()=>signSelection({...statement,releaseBlockers:[]},keys.privateKey)));
+test('selection rejects unverified expected action input',()=>assert.throws(()=>signSelection({...statement,credentialBinding:{...credentialBinding,expectedActionInputsChecked:false}},keys.privateKey)));
+test('selection rejects invalid credential count',()=>assert.throws(()=>signSelection({...statement,credentialBinding:{...credentialBinding,distinctCredentialValues:7}},keys.privateKey)));
