@@ -1,3 +1,4 @@
+import { releaseRouteDecision } from './features/safety/release-boundary';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -13,10 +14,17 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
-  return response;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  const decision = releaseRouteDecision(request.nextUrl.pathname, request.method, !error && !!user);
+  if (decision === 'allow') return response;
+  const rejected = decision === 'deny'
+    ? new NextResponse(null, { status: 403 })
+    : NextResponse.redirect(new URL(decision === 'setup' ? '/safety/setup' : '/login', request.url));
+  response.cookies.getAll().forEach(cookie => rejected.cookies.set(cookie));
+  rejected.headers.set('Cache-Control', 'private, no-store');
+  return rejected;
 }
 
 // Next 15.5 supports Node middleware; Supabase's client uses Node process APIs.
 // Preserve the original request matcher and Auth cookie refresh behavior.
-export const config = { runtime: 'nodejs', matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'] };
+export const config = { runtime: 'nodejs', matcher: ['/((?!_next/static|_next/image|favicon.ico|icons/|images/).*)'] };

@@ -1,6 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { createClient } from '../../lib/data/client';
+import { createClient } from '../../lib/supabase/server';
 import { requireUser } from '../../lib/data/session';
 export async function requestAccountDeletion(form: FormData) {
  const client=await createClient();await requireUser(client);

@@ -1,3 +1,6 @@
+import { optionalFeatures, parseOptionalNotices } from '../../../features/safety/optional-consent';
+import { grantOptionalConsent, withdrawOptionalConsent } from '../../../server/actions/optional-consent';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/server';
 import { localSafetyFoundationEnabled, parseTrackingStatus } from '../../../features/safety/foundation';
@@ -20,6 +23,8 @@ export default async function TrackingSetupPage({ searchParams }: { searchParams
   if (error || !data.user) redirect('/login');
   const result = await supabase.rpc('tfk_tracking_status');
   const status = result.error ? null : parseTrackingStatus(result.data);
+  const optional = status?.stage === 'tracking_ready' ? await supabase.rpc('tfk_optional_feature_status') : null;
+  const notices = optional && !optional.error ? parseOptionalNotices(optional.data) : null;
   const query = await searchParams;
   return <main className="mx-auto max-w-xl space-y-6 px-4 py-10">
     <header><p className="text-sm font-semibold">The Fat Killer · Local review</p><h1 className="mt-2 text-3xl font-bold">Tracking-only setup</h1>
@@ -50,7 +55,18 @@ export default async function TrackingSetupPage({ searchParams }: { searchParams
       <h2 className="text-xl font-bold">Your check-in</h2><p>Optional. There is no streak, score or progress target.</p>
       {status.checkedInToday ? <p role="status">Check-in recorded for today.</p> : <form action={recordTrackingCheckIn}><button className={button}>Record a check-in</button></form>}
     </section>}
+    {status?.stage === 'tracking_ready' && <section className="space-y-4 border-t pt-5">
+      <h2 className="text-xl font-bold">Optional feature permissions</h2>
+      <p>These features remain unavailable. A separate choice does not activate a feature.</p>
+      {notices === null ? <p role="status">Permissions could not be loaded.</p> : notices.length === 0 ? <p>No approved notices are available.</p> : notices.map(notice => <form key={notice.feature} action={grantOptionalConsent} className="space-y-3 rounded-lg border p-4">
+        <Notice title={optionalFeatures[notice.feature]} document={{version:notice.version,text:notice.notice}}/>
+        <input type="hidden" name="feature" value={notice.feature}/><input type="hidden" name="document" value={notice.documentId}/><input type="hidden" name="generation" value={notice.generation}/><input type="hidden" name="digest" value={notice.digest}/>
+        {notice.consentCurrent ? <p role="status">Choice recorded. Feature unavailable.</p> : <><label className="flex gap-3"><input type="checkbox" name="agree" value="yes" required/>I choose to grant this separate permission.</label><button className={secondary}>Record permission</button></>}
+      </form>)}
+    </section>}
     <footer className="space-y-4 border-t pt-5">
+      <form action={withdrawOptionalConsent} className="space-y-2"><label className="block">Withdraw an optional feature permission<select className="block w-full rounded-lg border bg-background p-3" name="feature" required><option value="">Select feature</option>{Object.entries(optionalFeatures).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className={secondary}>Withdraw feature permission</button></form>
+      <Link className="block underline" href="/settings/account">Account deletion</Link>
       <form action={withdrawTrackingProcessing}><button className={secondary}>Withdraw tracking permission</button></form>
       <form action={logout}><button className={secondary}>Sign out</button></form>
       <p className="text-sm">For eligibility or privacy requests, ask your reviewer for the approved support contact. Do not send health details by email.</p>

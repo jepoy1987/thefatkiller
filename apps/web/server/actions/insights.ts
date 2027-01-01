@@ -1,4 +1,5 @@
 'use server';
+import { legacyFeatureAvailable } from '../../features/safety/release-boundary';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/data/client';
@@ -8,6 +9,7 @@ import { generateInsightForAuthenticatedOwner } from '../insights/service';
 
 export type InsightActionState={error?:string};
 export async function generateWeeklyInsight(_:InsightActionState,form:FormData):Promise<InsightActionState>{
+ if(!legacyFeatureAvailable())return {error:'Feature unavailable.'};
  const supabase=(await createClient());const access=await requireInsightAccess(supabase);
  if(!access.allowed)return {error:'Weekly insights are not included in your current plan.'};
  const fields=Array.from(form.keys()).filter(key=>!key.startsWith('$ACTION_'));

@@ -1,3 +1,4 @@
+import { legacyFeatureAvailable } from '../../../../features/safety/release-boundary';
 import { NextResponse,type NextRequest } from 'next/server';
 import { hasFeature } from '@tfk/access';
 import { z } from 'zod';
@@ -10,6 +11,7 @@ import { readPhotoRequestBody } from '../../../../server/food-photo/request-body
 export const runtime='nodejs';
 export const maxDuration=60;
 export async function POST(request:NextRequest){
+ if(!legacyFeatureAvailable())return NextResponse.json({error:'Feature unavailable.'},{status:403,headers:{'Cache-Control':'no-store'}});
  // Next's local bind address can differ from Host. Keep exact protocol + host
  // validation; accepting only a matching hostname would permit cross-scheme origins.
  const expectedOrigin=`${request.nextUrl.protocol}//${request.headers.get('host')}`;

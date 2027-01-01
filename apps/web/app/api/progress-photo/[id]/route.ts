@@ -1,3 +1,4 @@
+import { legacyFeatureAvailable } from '../../../../features/safety/release-boundary';
 import { createClient } from '../../../../lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const unavailable = () => new Response(null, { status: 404, headers });
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!legacyFeatureAvailable()) return unavailable();
   try {
     const { id } = await params;
     if (!uuid.test(id)) return unavailable();

@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import type { WebSupabaseClient } from './client';
-import { createClient } from './client';
+import { createClient } from '../supabase/server';
 
 export async function getCurrentUser() {
   return (await createClient()).auth.getUser();
