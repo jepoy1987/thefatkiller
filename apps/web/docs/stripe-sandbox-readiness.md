@@ -34,6 +34,19 @@ approved here. Do not release this draft to production.
 - A server-only repository/factory maps the six fixed RPCs to normalized
   parameters and validates returned claims and acknowledgement. No caller
   connects it to a route; browser cannot activate it. Mock network only.
+- The disconnected `sandbox-http.ts` boundary prepares proposed checkout and
+  webhook POST handlers without registering any Next.js route. Requires both
+  exact staging opt-ins, branch URL and fixed path, rejects checkout body/query
+  and cross-origin requests, and takes only the verified server Auth callback.
+  Webhook body is bounded before buffering (256 KiB, at most 2,048 chunks,
+  eight-second deadline, raw bytes, no compression); signature checked before
+  repository initialization. Ignored valid events, durable duplicates and
+  committed canonical snapshots are the only 2xx outcomes. Nonterminal
+  reconciliation errors are retryable and responses uncached/sanitized; an
+  authorized checkout URL comes only from the canonical provider response.
+  No endpoints, concrete request-session adapter, portal HTTP boundary,
+  actual provider call or webhook ingress are installed. The tests use
+  synthetic mock requests, clocks, repository and provider responses.
 
 See `supabase/qa/private_stripe_sandbox_reservations.md` and
 `supabase/qa/service_stripe_sandbox_bridge.md` for the rollback-only
@@ -52,8 +65,9 @@ not actual Stripe transactions, full workspace QA or parallel-load testing.
    (no plan changes/pauses; cancellation at period end). Keep billing flags
    off until complete. Do not create live prices, apply a commercial
    entitlement or collect payment data.
-2. Implement and review authenticated POST-only same-origin checkout
-   and portal actions and bounded raw-body POST-only webhook. Bind server
+2. Independently review and wire the disconnected checkout/webhook HTTP
+   helpers to authenticated POST-only routes only on the dedicated sandbox
+   branch after approval; implement the portal boundary and route. Bind server
    identity, account active/not deleting, allowlisted test user and prior
    nonterminal subscription checks. Keep Preview protected; use a separately
    approved secure webhook ingress without public main-app bypass. Ensure

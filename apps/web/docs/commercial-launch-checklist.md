@@ -25,6 +25,7 @@ No production or mobile changes.
 | Integrated focused Node regression | 122/122 | Partially materialized exact source; not all workspace/dependency-based tests |
 | Staging role/RLS checks | 27/27 rollback assertions | Scope of covered roles/queries only |
 | Sandbox private store + service wrapper | 50/50 rollback assertions; empty tables after rollback | No real PostgREST service-auth, provider, concurrency/load, access grant or actual payment |
+| Disconnected checkout/webhook HTTP boundary (follow-up) | 14/14 new mock tests; integrated focused regression 136/136 | No registered routes, real Auth adapter, portal HTTP boundary, webhook ingress or provider calls; check exact follow-up head in PR |
 | Scoped photo retention | Rollback assertions passed; service-only/owner/fence/path/expiry checks | No real Storage deletion, external provider, recurring runner or notification |
 | Backup utility | 8/8 isolated unit tests | No actual encrypted backup/restore or scheduled alert delivery |
 | Hosted synthetic roles | Premium, Free, Coached and Coach checked across integrated candidates | Not all routes/mutations repeated on latest exact commit |
