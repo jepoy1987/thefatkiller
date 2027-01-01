@@ -23,20 +23,21 @@ export function DashboardHeader({ name }: { name: string }) {
 }
 
 export function TargetCard({ target }: { target: DashboardTarget }) {
+  const nutrition = target.key === 'calories' || target.key === 'protein' || target.key === 'carbs' || target.key === 'fat';
   const remaining = Math.max(target.target - target.current, 0);
   const helper = target.current > target.target ? `${(target.current - target.target).toLocaleString()}${target.unit ? ` ${target.unit}` : ''} over target` : `${remaining.toLocaleString()}${target.unit ? ` ${target.unit}` : ''} remaining`;
   return (
     <StatCard
       label={target.label}
       value={formatTarget(target)}
-      helper={helper}
-      progress={target.target > 0 ? target.current / target.target : null}
+      helper={nutrition ? 'Logged / saved target' : helper}
+      progress={!nutrition && target.target > 0 ? target.current / target.target : null}
     />
   );
 }
 
 export function WeightGoalCard({ weightGoal }: Pick<TodayDashboardData, 'weightGoal'>) {
-  return <Card><CardHeader title="Weight goal" description="Your latest logged weight and current target." /><CardContent><div className="grid grid-cols-3 gap-2 break-words tabular-nums"><div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Starting</p><p className="mt-1 text-xl font-bold">{weightGoal.starting} <span className="text-sm font-semibold text-muted-foreground">{weightGoal.unit}</span></p></div><div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Current</p><p className="mt-1 text-xl font-bold">{weightGoal.current} <span className="text-sm font-semibold text-muted-foreground">{weightGoal.unit}</span></p></div><div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Goal</p><p className="mt-1 text-xl font-bold text-green-800">{weightGoal.target} <span className="text-sm font-semibold text-muted-foreground">{weightGoal.unit}</span></p></div></div></CardContent></Card>;
+  return <Card><CardHeader title="Weight goal" description="Your latest logged weight and current target." /><CardContent><div className="grid grid-cols-3 gap-2 break-words tabular-nums"><div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Starting</p><p className="mt-1 text-xl font-bold">{weightGoal.starting} <span className="text-sm font-semibold text-muted-foreground">{weightGoal.unit}</span></p></div><div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Current</p><p className="mt-1 text-xl font-bold">{weightGoal.current} <span className="text-sm font-semibold text-muted-foreground">{weightGoal.unit}</span></p></div><div><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Goal</p><p className="mt-1 text-xl font-bold">{weightGoal.target} <span className="text-sm font-semibold text-muted-foreground">{weightGoal.unit}</span></p></div></div></CardContent></Card>;
 }
 
 export function NextActionsCard({ actions }: { actions: string[] }) {

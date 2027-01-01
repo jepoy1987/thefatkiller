@@ -19,12 +19,13 @@ export function PricingTable() {
           <div className="price-card__features"><p>Still to be confirmed</p><ul>{['Plan names and tiers', 'Monthly or annual prices', 'Billing and cancellation terms', 'Checkout availability'].map((item) => <li key={item}><span aria-hidden="true">—</span> {item}</li>)}</ul></div>
         </article>
         <article className="price-card">
-          <p className="popular-label">Future Expansion</p>
-          <div className="price-card__top"><h2>Roadmap features</h2><p>GLP-1 journaling, coaching, workouts, and AI insights are planned separately from the current MVP.</p></div>
+          <p className="popular-label">Account-dependent</p>
+          <div className="price-card__top"><h2>Additional member tools</h2><p>Availability depends on membership, assigned relationships, role and service configuration. No final plan inclusions are approved.</p></div>
           <Link className="button button--full button--outline" href="/features">Explore Features</Link>
-          <div className="price-card__features"><p>Not currently available</p><ul>{['GLP-1 journal', 'Coaching platform', 'Workout and training system', 'AI-powered weekly insights'].map((feature) => <li key={feature}><span aria-hidden="true">—</span> {feature}</li>)}</ul></div>
+          <div className="price-card__features"><p>Subject to access and availability</p><ul>{['GLP-1 journal', 'Coaching platform', 'Workout and training system', 'AI-powered weekly insights'].map((feature) => <li key={feature}><span aria-hidden="true">—</span> {feature}</li>)}</ul></div>
         </article>
       </div>
     </div>
   );
 }
+

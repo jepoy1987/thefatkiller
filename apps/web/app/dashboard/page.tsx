@@ -19,7 +19,7 @@ export default async function DashboardPage(props:{searchParams: Promise<{messag
       <NextActionsCard actions={dashboard.nextActions} />
       <WeightGoalCard weightGoal={dashboard.weightGoal} />
     </section>
-    <section className="grid gap-3 sm:gap-4"><SectionHeader title="Today’s targets" description="Compare today’s logs with your goals. Steps stay at zero until activity tracking is available." /><div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">{!dashboard.targets.length && <p role="status">No daily targets to display yet.</p>}{dashboard.targets.map((target) => <TargetCard key={target.key} target={target} />)}</div></section>
+    <section className="grid gap-3 sm:gap-4"><SectionHeader title="Today’s targets" description="Recorded values and your saved targets, not recommended intake limits. Steps stay at zero until activity tracking is available." /><div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">{!dashboard.targets.length && <p role="status">No daily targets to display yet.</p>}{dashboard.targets.map((target) => <TargetCard key={target.key} target={target} />)}</div></section>
     {dashboard.accountability?<DashboardAccountability summary={dashboard.accountability}/>:null}
     {insights.allowed ? <TodayInsightCard insight={insights.insight} /> : null}
     {training ? <TodayTrainingCard assignments={training.assignments} /> : null}

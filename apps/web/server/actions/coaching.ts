@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/data/client';
 import { requireUser } from '../../lib/data/session';
 import { formValue, redirectWithError } from './form';
+import { confirmedMutation, rejectedMutation, mutationWriteFailure, type MutationResult } from '../../lib/mutation-feedback';
 
 const checked=(data:FormData,key:string)=>data.get(key)==='on';
 const finish=(path:string,message:string)=>{revalidatePath(path);revalidatePath('/dashboard');redirect(`${path}?message=${encodeURIComponent(message)}`);};
@@ -45,10 +46,18 @@ export async function saveCoachNote(data:FormData) {
   if(error) redirectWithError(path,'Note could not be saved.'); finish(path,'Note saved.');
 }
 
-export async function updateCoachingPrivacy(data:FormData) {
+// Keep the privacy write identical; confirm the result before navigating.
+export async function confirmCoachingPrivacy(data:FormData):Promise<MutationResult> {
   const parsed=coachingPrivacySchema.safeParse({share_progress:checked(data,'share_progress'),share_nutrition:checked(data,'share_nutrition'),share_accountability:checked(data,'share_accountability'),share_glp1_summary:checked(data,'share_glp1_summary'),share_glp1_details:false});
-  if(!parsed.success) redirectWithError('/coaching','Invalid sharing settings.');
+  if(!parsed.success) return rejectedMutation('Invalid sharing settings.');
   const supabase=(await createClient()); const user=await requireUser(supabase);
   const {error}=await supabase.from('coaching_privacy_settings').upsert({user_id:user.id,...parsed.data!});
-  if(error) redirectWithError('/coaching','Sharing settings could not be updated.'); finish('/coaching','Sharing settings updated.');
+  if(error) return mutationWriteFailure(error,'Sharing settings could not be updated.');
+  return confirmedMutation('/coaching?message='+encodeURIComponent('Sharing settings updated.'));
+}
+
+export async function updateCoachingPrivacy(data:FormData) {
+  const result=await confirmCoachingPrivacy(data);
+  if(!result.ok) redirectWithError('/coaching',result.message);
+  finish('/coaching','Sharing settings updated.');
 }
