@@ -34,7 +34,6 @@ export async function getProgressFoundation(page = 1) {
   const chartWeights = (latestResult.data ?? []) as WeightEntry[];
   const summaryWeights = [...(earliestResult.data ?? []), ...chartWeights] as WeightEntry[];
   const photoRows = (photosResult.data ?? []).slice(0,20) as ProgressPhoto[];
-  const signed = photoRows.length ? await supabase.storage.from('progress-photos').createSignedUrls(photoRows.map(p => p.storage_path), 3600) : { data: [] };
-  const photos = photoRows.map(photo => ({ ...photo, signed_url: signed.data?.find(s => s.path === photo.storage_path)?.signedUrl }));
+  const photos = photoRows.map(photo => ({ ...photo, media_url: `/api/progress-photo/${encodeURIComponent(photo.id)}` }));
   return { profile, goal, weights, chartWeights, page, hasMore: [weightsResult, measurementsResult, photosResult].some(r => (r.data?.length ?? 0) > 20), measurements: (measurementsResult.data ?? []).slice(0,20) as BodyMeasurement[], photos, milestones: (milestonesResult.data ?? []) as Milestone[], summary: calculateProgress(profile, goal, summaryWeights) };
 }
