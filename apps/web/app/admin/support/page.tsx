@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../../lib/data/legacy-page';
 import { notFound } from 'next/navigation';
 import { AppShell } from '../../../components/layout/app-shell';
 import { Card, CardContent, CardHeader } from '../../../components/ui/card';
@@ -8,6 +9,8 @@ import { SupportForm } from './support-form';
 import { AdminMfaForm } from './mfa-form';
 
 export default async function AdminSupportPage() {
+  requireLegacyPage();
+
   const supabase=await createClient();
   await requireUser(supabase);
   const {data:role}=await supabase.rpc('get_current_app_role');

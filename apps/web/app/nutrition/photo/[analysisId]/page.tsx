@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../../../lib/data/legacy-page';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
@@ -17,6 +18,8 @@ import { localPhotoTime } from '../../../../features/food-photo/domain';
 import { foodPhotoMode } from '../../../../server/food-photo/service';
 import { stagingPhotoRequestAllowed } from '../../../../server/food-photo/staging';
 export default async function FoodPhotoReviewPage(props:{params: Promise<{analysisId:string}>}) {
+  requireLegacyPage();
+
  const params = await props.params;
  const client=(await createClient());const user=await requireUser(client);if(!z.guid().safeParse(params.analysisId).success)notFound();
  const {data,error}=await client.from('food_photo_analyses').select('*').eq('id',params.analysisId).eq('user_id',user.id).maybeSingle();if(error||!data)notFound();
