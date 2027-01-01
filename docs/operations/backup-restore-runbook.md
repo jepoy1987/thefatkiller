@@ -156,6 +156,80 @@ hosted restoration is authorized by this draft.
 
 The command's service role can read all private user images. Restrict the runner and its logs, rotate the credential after suspected exposure, and never use this tooling from a browser, application request or developer workstation against Production.
 
+### Independent current-state recovery checkpoint (draft; no activation authority)
+
+Do not use the deletion queue of a restored historical database to prove current
+account status: the queue row is removed when an Auth user is hard-deleted.
+Before restoring historical media or exposing a restored database, obtain
+separately authorized, independently verified current state from the actual
+authoritative source (not the clone). If that source/evidence is unavailable,
+hold recovery and escalate; never infer consent or non-deletion from an old backup.
+
+Under an approved exclusive write/deletion/recovery freeze, run the bounded
+read-only `scripts/backup-recovery-checkpoint.sql` against the independently
+verified current authoritative database using a reviewed administrator read
+connection. Capture its single JSON result in an encrypted private 0600 file
+(no connection strings in arguments/logs). This query does not create schema,
+jobs, or write data. It rejects incomplete inputs above 10,000 accounts/media at
+sealing. Capture **all** Auth IDs from the isolated clone, including queued and
+soft-deleted rows, in a separate private JSON list (bounded to 10,001 rows so
+overflow rejects); no direct DELETE or update in this step.
+
+Use a separately controlled Ed25519 checkpoint signer and an independently
+communicated fresh random 32-hex-character recovery challenge; source is the
+exact independently verified project URL used by the exporter. Do not put
+database credentials in it. The separately pinned checkpoint public key must
+not be the archive custody signing key.
+
+    python3 scripts/storage_backup_reconciliation.py seal-checkpoint \
+      --source "<verified-source-project-url>" --challenge "<fresh-32-hex-challenge>" \
+      --snapshot /approved/encrypted-work-volume/current.json \
+      --checkpoint /approved/private-trust/current-checkpoint.json \
+      --checkpoint-signature /approved/private-trust/current-checkpoint.sig \
+      --checkpoint-signing-key /approved/separate-checkpoint-signer/private.pem
+
+The signed checkpoint is private pseudonymous data, not anonymized. Verify
+signer's provenance of the source SQL result and challenge; the tool cannot
+authenticate input database origin or guarantee the write freeze. It accepts
+only fresh (at most five minutes old, never future) source observation time.
+Re-observe and re-sign immediately before each actual import; abandon recovery
+if authoritative state changes or evidence expires.
+
+    python3 scripts/storage_backup_reconciliation.py plan \
+      --source "<verified-source-project-url>" --challenge "<same-trusted-challenge>" \
+      --checkpoint /approved/private-trust/current-checkpoint.json \
+      --checkpoint-signature /approved/private-trust/current-checkpoint.sig \
+      --checkpoint-public-key /approved/private-trust/checkpoint-public.pem \
+      --checkpoint-public-key-sha256 "<independently-pinned-checkpoint-key-DER-SHA256>" \
+      --run-dir /approved/private/offsite-run --run-id "<trusted-export-run-id>" \
+      --catalog /approved/trust/run.json --signature /approved/trust/run.sig \
+      --archive-public-key /approved/trust/signing-public.pem \
+      --archive-public-key-sha256 "<independently-pinned-archive-key-DER-SHA256>" \
+      --work-dir /approved/encrypted-work-volume --identity /approved/recovery/identity.agekey \
+      --restored-roster /approved/encrypted-work-volume/clone-roster.json
+
+Classifications are read-only and require review. Any `hold_accounts` greater
+than zero blocks activation; reconcile exact authoritative deletion evidence,
+not merely missing IDs, through the approved supported account-deletion
+workflow. Any `HOLD_RECONCILIATION` blocks an entire mixed media archive,
+`HOLD_EXPIRED` blocks any expired food archive still present, and
+`EXPIRED_ABSENT` records an expired archive not present at that location.
+`ELIGIBLE_FOR_REVIEW` is not restoration approval; it is only a match against
+the current metadata commitments. Exit zero means planning completed, not that
+activation is safe. Reconcile signed copies individually and never overwrite
+or automatically delete mixed historical archives. Obtain explicit approval
+for quarantine, fresh authoritative re-export, replacement availability and
+retirement across every copy/version; escalate retention holds without delay.
+
+An account-roster match is not a comprehensive relational scrub or proof of
+live source byte equality. Complete table-level data reconciliation, Auth
+sessions/capability revocation and all prior release gates before exposure.
+Retain the least possible evidence with an independently approved retention
+plan; the draft does not implement a durable deletion ledger, automatic
+early-retirement job or provider deletion receipts.
+
+See [local reconciliation evidence](../qa/storage-account-deletion-backup-reconciliation.md).
+
 ## Database export and restore preparation
 
 Daily cloud backups are the current database protection. Before relying on them, record the backup inventory and freshness independently each day. An additional logical export can protect against source-project/account loss; its destination/credentials/retention need approval and are not configured here. Use the installed CLI's documented `db dump --help` workflow for roles, schema and COPY data; verify that `auth`, application/private schemas, migration inventory and relevant Storage metadata are actually included. Do not assume a public-schema-only dump covers Auth. Encrypt dumps immediately and never attach them to a PR.
