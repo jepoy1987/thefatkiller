@@ -55,7 +55,7 @@ The repeatable implementation is `scripts/storage-backup.py`. Migration `2026091
 5. Download original bytes through the authenticated Storage API, never public or signed links in manifests. The command permits at most four concurrent downloads, 100 objects per inventory page, three request attempts, a 10 MiB per-object limit and explicit object/total-byte bounds. Validated object keys are written under `objects/<bucket>/<original path>` so bucket/path are preserved without permitting absolute paths, traversal or cross-owner paths. Calculate SHA-256 and actual byte length.
 6. Re-read source row/object version and eligibility after download. If changed, retry a bounded number of times or record a failed/inconsistent run. If deleted, completed or expired, discard that local copy. Record skipped reasons/counts. A missing object still referenced by eligible metadata is a failure to investigate, not silent success.
 7. Create a manifest with recovery fields, application/Storage owner metadata, exact bucket/path, SHA-256 and actual byte size. The tool verifies the plaintext assembly, encrypts with `age`, decrypts the completed archive from its destination and verifies it again before reporting `BACKUP_COMPLETE`. Immutable run IDs and refusal to overwrite make retries safe; a failed multi-archive run removes archives created by that attempt and never replaces the last good run. Partial plaintext stays on the explicitly supplied encrypted work volume and is deleted on exit. Do not use mirror-delete semantics: deleting the source must not silently erase the only progress recovery copy.
-8. Temporary food objects are placed in a separate encrypted archive whose filename contains `food-delete-by-<earliest original expires_at>`. The verifier rejects an archive after any contained food object has expired. Run `backup:prune-food` at least as often as export; it is dry-run by default and `--apply` removes only strictly named food archives past that deadline. The approved remote destination must independently enforce the same deadline and earlier successful-processing/account-deletion removal before scheduling is activated. Do not place food objects in the progress archive or seven-day immutability. Progress retention is proposed at seven days, subject to approved account-deletion policy, with restore-time deletion tombstones to prevent resurrecting deleted accounts/photos.
+8. Temporary food objects are placed in a separate encrypted archive whose filename contains `food-delete-by-<earliest original expires_at>`. The verifier rejects an archive after any contained food object has expired. Filename-only `backup:prune-food` is now diagnostic-only; its `--apply` fails closed. Use the authenticated custody catalog procedure below for retention, at least as often as export. The signed original deadline (not a mutable filename) governs deletion. The approved remote destination must independently enforce the same deadline and earlier successful-processing/account-deletion removal before scheduling is activated. Do not place food objects in the progress archive or seven-day immutability. Progress retention is proposed at seven days, subject to approved account-deletion policy, with restore-time deletion tombstones to prevent resurrecting deleted accounts/photos.
 9. Encrypt in transit and at rest using approved managed encryption/KMS or a standard authenticated-encryption backup product, not custom cryptography. Separate encryption-key administration from backup-data access. Test key recovery with the backup operator. Limit read/restore access, audit access, prohibit public buckets, and retain sanitized success/failure receipts independently of backup files.
 
 A successful receipt contains only environment, run ID, start/end, counts, bytes, skipped counts, checksum verification status and destination receipt ID. Names, object paths and health information remain inside the encrypted manifest. Stop and alert if space, authorization, encryption, checksums or eligibility cannot be established safely.
@@ -86,11 +86,73 @@ pnpm backup:verify -- /approved/encrypted-destination/tfk-storage/<archive>.tar.
   --work-dir /approved/encrypted-work-volume
 ```
 
-Inspect food expiry without deleting anything; add `--apply` only in the approved retention job:
+### Signed retention inventory, recovery custody and independent copies
 
-```sh
-pnpm backup:prune-food -- --destination /approved/encrypted-destination/tfk-storage
-```
+This is draft operational tooling, not an approved deployment or scheduler. Use one
+new private (0700) run directory per exporter completion; capture the expected
+run ID and archive count (one progress archive, plus food if present) from trusted
+export completion, not from the destination listing. The exporter and verifier
+bind each archive's filename to its encrypted run ID, bucket group, and exact
+earliest original food expiry. A valid age envelope alone is **not** proof of
+producer identity.
+
+After fresh export, while all food objects remain eligible, inspect and seal
+the exact run with an independently controlled Ed25519 signing identity, outside
+the archive directory. OpenSSL Ed25519 and the verified age binary are required.
+Use a separately authenticated control channel for the expected run ID, signing
+public-key DER SHA-256 fingerprint and trusted signed receipt. The signer must
+establish that the producer, completion record, and directory are authentic;
+never sign a directory received from an untrusted source. Protect the signing key
+and age identities separately; operator-only files, encrypted volumes, audited
+access, independent escrow, tested loss/rotation plan. The workflow requires
+operator custody controls; it is not a hardware-backed or dual-approval system.
+
+    python3 scripts/storage_backup_custody.py seal \
+      --run-dir /approved/private/export-run \
+      --run-id "<trusted-export-run-id>" --expected-archive-count 2 \
+      --work-dir /approved/encrypted-work-volume \
+      --identity /approved/recovery/identity.agekey \
+      --signing-key /approved/separate-signer/signing.pem \
+      --catalog /approved/trust/run.json --signature /approved/trust/run.sig
+
+Use count 1 only when the trusted exporter reported no food archive. Keep
+exactly the signed archives in each dedicated destination directory; do not
+store the private key, catalog, unrelated files or other run archives there.
+Retain the signed receipt separately. Compare every primary and independent
+offsite copy (without needing the decryption/signing private keys):
+
+    python3 scripts/storage_backup_custody.py reconcile \
+      --run-dir /approved/private/offsite-run \
+      --run-id "<trusted-export-run-id>" \
+      --catalog /approved/trust/run.json --signature /approved/trust/run.sig \
+      --public-key /approved/trust/signing-public.pem \
+      --public-key-sha256 "<independently-pinned-DER-SHA256>"
+
+Dry run is default. Only after approval, exclusive writer/restore lease and
+review of inventory/deadlines, repeat with `--apply` independently for every
+approved copy. Do not use the historical filename-only apply command. Failure
+on a missing current, unexpected, renamed, nonregular or altered archive stops
+automatic deletion; escalate immediately for controlled reconciliation before
+the retention deadline, not indefinite retention. Missing expired signed
+archives are allowed on replay; reconcile against independent deletion receipts.
+The tool does not enforce a distributed lock, atomic multi-copy deletion,
+object-version lifecycle, immutable audit history, independent current run list,
+or progress-photo/account-deletion retention; those remain deployment gates.
+Do not assume deletion from one directory removes provider replicas or older
+copies.
+
+For recovery, first reconcile the chosen independent copy with pinned public
+key and trusted expected run ID, then independently decrypt/verify each current
+archive with an escrowed recovery identity. The verifier refuses expired media;
+before any actual import, reconcile current authoritative account deletion,
+food completion/expiry, references and destination eligibility. Test a new
+recipient using a new export/run ID; use the signed recipient SHA-256 fingerprint to select the correct escrow record; retain historical identities in approved
+escrow until every dependent archive is proven expired/removed. Do not overwrite
+a historical archive or destroy its key merely because a new key works.
+
+See [local custody and recovery evidence](../qa/storage-backup-custody-offsite-recovery.md).
+No actual offsite destination, key vault, distributed retention scheduler, or
+hosted restoration is authorized by this draft.
 
 The command's service role can read all private user images. Restrict the runner and its logs, rotate the credential after suspected exposure, and never use this tooling from a browser, application request or developer workstation against Production.
 

@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tarfile
@@ -223,7 +224,42 @@ def encrypt_directory(root, destination, recipient, age_binary="age"):
                 pass
 
 
-def verify_archive(archive, work_dir, identity, age_binary="age"):
+def archive_contract(manifest):
+    """Bind encrypted manifest group, exact earliest expiry and canonical filename."""
+    run_id = manifest.get("run_id")
+    group = manifest.get("bucket_group")
+    entries = manifest.get("objects")
+    if (not isinstance(run_id, str) or
+            not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{32}", run_id) or
+            group not in BUCKETS or not isinstance(entries, list) or
+            any(not isinstance(e, dict) or e.get("bucket") != group for e in entries)):
+        raise BackupError("Invalid archive run or bucket group")
+    deadline = None
+    if group == "food-analysis":
+        if not entries:
+            raise BackupError("Empty food archive")
+        try:
+            expiries = [dt.datetime.fromisoformat(e["food_expires_at"].replace("Z", "+00:00"))
+                        for e in entries]
+            claimed = dt.datetime.fromisoformat(manifest["delete_by"].replace("Z", "+00:00"))
+            if any(t.utcoffset() is None for t in [claimed, *expiries]):
+                raise ValueError("timezone required")
+            deadline = min(expiries).astimezone(dt.timezone.utc)
+            if claimed != deadline:
+                raise ValueError("deadline mismatch")
+        except (KeyError, AttributeError, TypeError, ValueError) as error:
+            raise BackupError("Invalid earliest food retention deadline") from error
+        suffix = "food-delete-by-" + deadline.strftime("%Y%m%dT%H%M%SZ")
+    else:
+        if manifest.get("delete_by") is not None or "delete_by" not in manifest:
+            raise BackupError("Unexpected progress retention deadline")
+        suffix = "progress"
+    return {"run_id": run_id, "bucket_group": group,
+            "name": run_id + "-" + suffix + ".tar.age",
+            "delete_by": deadline.isoformat() if deadline else None}
+
+
+def verified_archive_metadata(archive, work_dir, identity, age_binary="age"):
     with tempfile.TemporaryDirectory(prefix="tfk-backup-verify-", dir=work_dir) as temporary:
         os.chmod(temporary, 0o700)
         tar_path = pathlib.Path(temporary) / "backup.tar"
@@ -234,7 +270,17 @@ def verify_archive(archive, work_dir, identity, age_binary="age"):
         if result.returncode:
             raise BackupError("age decryption failed")
         _safe_extract(tar_path, extracted)
-        return verify_directory(extracted)
+        counts = verify_directory(extracted)
+        manifest = json.loads((extracted / "manifest.json").read_text(encoding="utf-8"))
+        contract = archive_contract(manifest)
+        if pathlib.Path(archive).name != contract["name"]:
+            raise BackupError("Archive name does not match encrypted manifest")
+        return {**contract, **counts}
+
+
+def verify_archive(archive, work_dir, identity, age_binary="age"):
+    metadata = verified_archive_metadata(archive, work_dir, identity, age_binary)
+    return {key: metadata[key] for key in ("object_count", "total_bytes")}
 
 
 def export_backup(args):
@@ -329,9 +375,8 @@ def expired_food_archives(destination, now=None):
 def prune_food_archives(destination, apply=False):
     paths = expired_food_archives(destination)
     if apply:
-        for path in paths:
-            path.unlink()
-    return {"status": "FOOD_BACKUP_PRUNE_APPLIED" if apply else "FOOD_BACKUP_PRUNE_DRY_RUN",
+        raise BackupError("Filename-only destructive pruning disabled; use authenticated custody catalog")
+    return {"status": "FOOD_BACKUP_PRUNE_DRY_RUN",
             "expired_count": len(paths), "archives": [path.name for path in paths]}
 
 
@@ -360,7 +405,7 @@ def parser():
     verify.add_argument("--age-binary", default=os.getenv("TFK_BACKUP_AGE_BINARY", "age"), help=argparse.SUPPRESS)
     prune = subcommands.add_parser("prune-food", help="find or remove food archives past their original retention")
     prune.add_argument("--destination", required=True)
-    prune.add_argument("--apply", action="store_true", help="remove only strictly named expired food archives")
+    prune.add_argument("--apply", action="store_true", help="disabled; use authenticated custody catalog for deletion")
     return command
 
 
