@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "purpose": "Registry tarball integrity evidence; not a publisher signature or current advisory clearance",
+  "registry": "https://registry.npmjs.org/",
+  "lockSha256": "452a1ab8cdccd360ec57b3ff9fc14da6190b0d3f2efc33c6cd24f1055566474c",
+  "artifacts": [
+    {
+      "name": "@acemir/cssom",
+      "version": "0.9.33",
+      "integrity": "sha512-52IMmrBsIsDZLp/KFM+KmaMLJ8GTj113K+iFGFCoOjstZSZbsAxMJE8KYtwao7bz1LsEG810ts1m5wvkVEqPlg==",
+      "registryTarball": "https://registry.npmjs.org/@acemir/cssom/-/cssom-0.9.33.tgz",
+      "filename": "scope-acemir__cssom-0.9.33.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@asamuzakjp/css-color",
+      "version": "4.1.2",
+      "integrity": "sha512-NfBUvBaYgKIuq6E/RBLY1m0IohzNHAYyaJGuTK79Z23uNwmz2jl1mPsC5ZxCCxylinKhT1Amn5oNTlx1wN8cQg==",
+      "registryTarball": "https://registry.npmjs.org/@asamuzakjp/css-color/-/css-color-4.1.2.tgz",
+      "filename": "scope-asamuzakjp__css-color-4.1.2.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@asamuzakjp/dom-selector",
+      "version": "6.8.1",
+      "integrity": "sha512-MvRz1nCqW0fsy8Qz4dnLIvhOlMzqDVBabZx6lH+YywFDdjXhMY37SmpV1XFX3JzG5GWHn63j6HX6QPr3lZXHvQ==",
+      "registryTarball": "https://registry.npmjs.org/@asamuzakjp/dom-selector/-/dom-selector-6.8.1.tgz",
+      "filename": "scope-asamuzakjp__dom-selector-6.8.1.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@asamuzakjp/nwsapi",
+      "version": "2.3.9",
+      "integrity": "sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==",
+      "registryTarball": "https://registry.npmjs.org/@asamuzakjp/nwsapi/-/nwsapi-2.3.9.tgz",
+      "filename": "scope-asamuzakjp__nwsapi-2.3.9.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@csstools/color-helpers",
+      "version": "6.1.3",
+      "integrity": "sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg==",
+      "registryTarball": "https://registry.npmjs.org/@csstools/color-helpers/-/color-helpers-6.1.3.tgz",
+      "filename": "scope-csstools__color-helpers-6.1.3.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@csstools/css-calc",
+      "version": "3.4.5",
+      "integrity": "sha512-U8Af2nqjJpKXkDfywDa+VXz+0xB8PIoQRRnnF7rnpn6Vt4j0Vjl3CRhYMUPPtICLVx52NYetY8tB8WK36UXzjg==",
+      "registryTarball": "https://registry.npmjs.org/@csstools/css-calc/-/css-calc-3.4.5.tgz",
+      "filename": "scope-csstools__css-calc-3.4.5.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@csstools/css-color-parser",
+      "version": "4.2.9",
+      "integrity": "sha512-sgwRdcJ4t6Yjzhv2AZXMztwN33Z5zd6u6+0UbsDkNMtidlxiSpvLegXbOXNogTi730IXgVdDjQ9YGfO9lLsOEw==",
+      "registryTarball": "https://registry.npmjs.org/@csstools/css-color-parser/-/css-color-parser-4.2.9.tgz",
+      "filename": "scope-csstools__css-color-parser-4.2.9.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@csstools/css-parser-algorithms",
+      "version": "4.0.4",
+      "integrity": "sha512-H5s45NylqJue5aRodCu7zbN5EGsxEtETeqBqmf9t4NmqBqAMIsWUu00N0GIIzGdFfMDhTLRaWH9BftG42aZeDw==",
+      "registryTarball": "https://registry.npmjs.org/@csstools/css-parser-algorithms/-/css-parser-algorithms-4.0.4.tgz",
+      "filename": "scope-csstools__css-parser-algorithms-4.0.4.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@csstools/css-syntax-patches-for-csstree",
+      "version": "1.1.18",
+      "integrity": "sha512-4sfUzAp7av+McnJ5VVDWzw/z0p/x0TBGZYtAkvABy98SeHfw/8jxi9FR8YTpFwIenbqJTm2iCTIhBpat7nk9fQ==",
+      "registryTarball": "https://registry.npmjs.org/@csstools/css-syntax-patches-for-csstree/-/css-syntax-patches-for-csstree-1.1.18.tgz",
+      "filename": "scope-csstools__css-syntax-patches-for-csstree-1.1.18.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@csstools/css-tokenizer",
+      "version": "4.0.3",
+      "integrity": "sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==",
+      "registryTarball": "https://registry.npmjs.org/@csstools/css-tokenizer/-/css-tokenizer-4.0.3.tgz",
+      "filename": "scope-csstools__css-tokenizer-4.0.3.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "@exodus/bytes",
+      "version": "1.16.0",
+      "integrity": "sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==",
+      "registryTarball": "https://registry.npmjs.org/@exodus/bytes/-/bytes-1.16.0.tgz",
+      "filename": "scope-exodus__bytes-1.16.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "bidi-js",
+      "version": "1.1.0",
+      "integrity": "sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==",
+      "registryTarball": "https://registry.npmjs.org/bidi-js/-/bidi-js-1.1.0.tgz",
+      "filename": "bidi-js-1.1.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "brace-expansion",
+      "version": "1.1.21",
+      "integrity": "sha512-9zeA+KLZNNzglF2TPKRQEDyx6Yby7daAkuy8MiPzpXPsYDWi/DRM8jmwUDxokQjYqBpv5DgPiwD4h4ZZSy1Ujw==",
+      "registryTarball": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-1.1.21.tgz",
+      "filename": "brace-expansion-1.1.21.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "css-tree",
+      "version": "3.2.1",
+      "integrity": "sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==",
+      "registryTarball": "https://registry.npmjs.org/css-tree/-/css-tree-3.2.1.tgz",
+      "filename": "css-tree-3.2.1.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "cssstyle",
+      "version": "5.3.7",
+      "integrity": "sha512-7D2EPVltRrsTkhpQmksIu+LxeWAIEk6wRDMJ1qljlv+CKHJM+cJLlfhWIzNA44eAsHXSNe3+vO6DW1yCYx8SuQ==",
+      "registryTarball": "https://registry.npmjs.org/cssstyle/-/cssstyle-5.3.7.tgz",
+      "filename": "cssstyle-5.3.7.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "data-urls",
+      "version": "6.0.1",
+      "integrity": "sha512-euIQENZg6x8mj3fO6o9+fOW8MimUI4PpD/fZBhJfeioZVy9TUpM4UY7KjQNVZFlqwJ0UdzRDzkycB997HEq1BQ==",
+      "registryTarball": "https://registry.npmjs.org/data-urls/-/data-urls-6.0.1.tgz",
+      "filename": "data-urls-6.0.1.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "entities",
+      "version": "9.0.0",
+      "integrity": "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==",
+      "registryTarball": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
+      "filename": "entities-9.0.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "html-encoding-sniffer",
+      "version": "6.0.0",
+      "integrity": "sha512-CV9TW3Y3f8/wT0BRFc1/KAVQ3TUHiXmaAb6VW9vtiMFf7SLoMd1PdAc4W3KFOFETBJUb90KatHqlsZMWV+R9Gg==",
+      "registryTarball": "https://registry.npmjs.org/html-encoding-sniffer/-/html-encoding-sniffer-6.0.0.tgz",
+      "filename": "html-encoding-sniffer-6.0.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "https-proxy-agent",
+      "version": "7.0.7",
+      "integrity": "sha512-4dSsCwudKOIIbrSiIobseg/r+lweE7/fM6i7pfyi3XfWfESIDDy2J2hPD8WkrYpQdMSUVXoneLItp6yU0+9pLQ==",
+      "registryTarball": "https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-7.0.7.tgz",
+      "filename": "https-proxy-agent-7.0.7.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "jsdom",
+      "version": "27.4.0",
+      "integrity": "sha512-mjzqwWRD9Y1J1KUi7W97Gja1bwOOM5Ug0EZ6UDK3xS7j7mndrkwozHtSblfomlzyB4NepioNt+B2sOSzczVgtQ==",
+      "registryTarball": "https://registry.npmjs.org/jsdom/-/jsdom-27.4.0.tgz",
+      "filename": "jsdom-27.4.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "lru-cache",
+      "version": "11.6.9",
+      "integrity": "sha512-S9Si6keZAP3+JCmr+SK2GnQlSatozVlPCuiZfo5/afBiDKVBfn1f7m5W2VcAk5IgeztzvsfM7Qe8ndF4f5F+jQ==",
+      "registryTarball": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.9.tgz",
+      "filename": "lru-cache-11.6.9.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "mdn-data",
+      "version": "2.27.1",
+      "integrity": "sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==",
+      "registryTarball": "https://registry.npmjs.org/mdn-data/-/mdn-data-2.27.1.tgz",
+      "filename": "mdn-data-2.27.1.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "parse5",
+      "version": "8.1.1",
+      "integrity": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+      "registryTarball": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
+      "filename": "parse5-8.1.1.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "source-map-js",
+      "version": "1.3.0",
+      "integrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==",
+      "registryTarball": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+      "filename": "source-map-js-1.3.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "tldts-core",
+      "version": "7.6.10",
+      "integrity": "sha512-vzgx1/xfJPXPeq9CsQn1iWvAAlwRiMuy62EXUNo8Sxgb5T2BHKhSt0uFLmx0OCTIECZS5qwaRz1IdolM4UneRA==",
+      "registryTarball": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.10.tgz",
+      "filename": "tldts-core-7.6.10.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "tldts",
+      "version": "7.6.10",
+      "integrity": "sha512-wtF8fVtodOhD/V/JmDIE9HrE1y6tTaLWlCQXHiJ3C7dMEMQqd6QPVMnY4zHlYaLwHZ27vrNSMkb2HAGgPobH7Q==",
+      "registryTarball": "https://registry.npmjs.org/tldts/-/tldts-7.6.10.tgz",
+      "filename": "tldts-7.6.10.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "tough-cookie",
+      "version": "6.1.1",
+      "integrity": "sha512-rc1lW5ADTz0l5vDXcz/9SU9ud2n5c3eNyDHOaQjf1Qxiu6F4s/DcyCDRsRQ1E2jrgxrS9ig3WhK50nZtuoQ0Dw==",
+      "registryTarball": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.1.1.tgz",
+      "filename": "tough-cookie-6.1.1.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "tr46",
+      "version": "6.0.0",
+      "integrity": "sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==",
+      "registryTarball": "https://registry.npmjs.org/tr46/-/tr46-6.0.0.tgz",
+      "filename": "tr46-6.0.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "webidl-conversions",
+      "version": "8.0.1",
+      "integrity": "sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==",
+      "registryTarball": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-8.0.1.tgz",
+      "filename": "webidl-conversions-8.0.1.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "whatwg-mimetype",
+      "version": "5.0.0",
+      "integrity": "sha512-sXcNcHOC51uPGF0P/D4NVtrkjSU2fNsm9iog4ZvZJsL3rjoDAzXZhkm2MWt1y+PUdggKAYVoMAIYcs78wJ51Cw==",
+      "registryTarball": "https://registry.npmjs.org/whatwg-mimetype/-/whatwg-mimetype-5.0.0.tgz",
+      "filename": "whatwg-mimetype-5.0.0.tgz",
+      "lifecycleHooks": []
+    },
+    {
+      "name": "whatwg-url",
+      "version": "15.1.0",
+      "integrity": "sha512-2ytDk0kiEj/yu90JOAp44PVPUkO9+jVhyf+SybKlRHSDlvOOZhdPIrr7xTH64l4WixO2cP+wQIcgujkGBPPz6g==",
+      "registryTarball": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-15.1.0.tgz",
+      "filename": "whatwg-url-15.1.0.tgz",
+      "lifecycleHooks": []
+    }
+  ]
+}
