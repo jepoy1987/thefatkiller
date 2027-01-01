@@ -26,7 +26,25 @@
       "postcss": "8.5.23",
       "next>sharp": "0.35.6",
       "postcss>source-map-js": "1.2.2",
-      "@supabase/realtime-js>ws": "8.23.4"
+      "@supabase/realtime-js>ws": "8.23.4",
+      "eslint@8.57.1>cross-spawn": "7.1.1",
+      "eslint@8.57.1>js-yaml": "4.3.3",
+      "@eslint/eslintrc@2.1.4>js-yaml": "4.3.3",
+      "jsdom@26.1.0>ws": "8.23.4",
+      "@typescript-eslint/typescript-estree@8.68.0>minimatch": "11.0.33",
+      "@typescript-eslint/typescript-estree@8.68.0>semver": "7.8.6",
+      "is-bun-module@2.0.0>semver": "7.8.6",
+      "eslint-plugin-import@2.32.0>semver": "6.3.2",
+      "eslint-plugin-react@7.37.5>semver": "6.3.2",
+      "node-exports-info@1.6.2>semver": "6.3.2",
+      "postcss-nested@6.2.0>postcss-selector-parser": "6.1.6",
+      "tailwindcss@3.4.19>postcss-selector-parser": "6.1.6",
+      "minimatch@11.0.33>brace-expansion": "5.1.6",
+      "cross-spawn@7.0.6": "7.1.1",
+      "js-yaml@4.3.2": "4.3.3",
+      "semver@6.3.1": "6.3.2",
+      "semver@7.8.5": "7.8.6",
+      "ws@8.21.3": "8.23.4"
     }
   }
 }
