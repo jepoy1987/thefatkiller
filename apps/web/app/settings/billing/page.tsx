@@ -1,3 +1,4 @@
+import {parseFulfillments,outcomes} from '../../../features/safety/review-fulfillment';
 import Link from 'next/link';
 import { requireLocalMember } from '../../../lib/data/member-account';
 import { formatRecordedDate, parseBillingSummary, parseReviewStatus } from '../../../features/safety/member-account';
@@ -6,7 +7,8 @@ import { MemberReviewForm } from '../../../components/safety/member-review-form'
 export const dynamic='force-dynamic';
 export default async function BillingPage({searchParams}:{searchParams:Promise<{error?:string}>}) {
   const {supabase}=await requireLocalMember();
-  const [summary,requests]=await Promise.all([supabase.rpc('tfk_member_billing_summary'),supabase.rpc('tfk_member_review_status')]);
+  const [summary,requests,resolutions]=await Promise.all([supabase.rpc('tfk_member_billing_summary'),supabase.rpc('tfk_member_review_status'),supabase.rpc('tfk_member_fulfillment_status')]);
+  const fulfilled=resolutions.error?null:parseFulfillments(resolutions.data);
   const billing=summary.error?null:parseBillingSummary(summary.data);
   const reviews=requests.error?null:parseReviewStatus(requests.data);
   const query=await searchParams;
@@ -27,6 +29,7 @@ export default async function BillingPage({searchParams}:{searchParams:Promise<{
     </section>
     <h2 className="text-xl font-bold">Billing review requests</h2><p>These requests remain local and are not delivered. Recording a cancellation review does not cancel billing or stop charges.</p>
     {reviews===null?<p role="status">Requests could not be loaded.</p>: (['billing_support','cancellation_review'] as const).map(kind=><MemberReviewForm key={kind} kind={kind} review={reviews.find(r=>r.kind===kind)}/>)}
+    {fulfilled===null?<p role="status">Review status unavailable.</p>:fulfilled.filter(r=>r.kind==='billing_support'||r.kind==='cancellation_review').map(r=><p role="status" key={r.kind}>{outcomes[r.outcome]}</p>)}
     <Link href="/settings/privacy" className="block underline">Privacy and data</Link>
   </main>;
 }
