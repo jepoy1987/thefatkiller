@@ -19,11 +19,13 @@ function advisory(module_name,vulnerable_versions='*',severity='high') {
 }
 try {
   const absent=write('absent',{advisories:{synthetic:advisory('tfk-fixture-not-real')}});
-  const present=write('present',{advisories:{synthetic:advisory('parse5','>=7 <8.1.1')}});
+  const present=write('present',{advisories:{synthetic:advisory('parse5','*')}});
+  const retired=write('retired',{advisories:{synthetic:advisory('parse5','>=7 <8.1.1')}});
   const malformed=write('malformed',{advisories:{synthetic:advisory('parse5','no-version-range')}});
   const empty=write('empty',{advisories:{}});
   const good=run(absent);assert.equal(good.status,0);assert.equal(JSON.parse(good.stdout).archivedWebGatePass,true);
   console.log('PASS no synthetic matching advisory');
+  const fixed=run(retired);assert.equal(fixed.status,0);assert.equal(JSON.parse(fixed.stdout).archivedWebGatePass,true);console.log('PASS retired parser advisory no longer matches');
   const blocked=run(present);assert.equal(blocked.status,2);const report=JSON.parse(blocked.stdout);
   assert.equal(report.boundaryPass,true);assert.equal(report.archivedWebGatePass,false);
   assert.equal(report.scopes.memberRuntime.matches.length,0);assert.equal(report.scopes.memberTooling.matches.length,1);
