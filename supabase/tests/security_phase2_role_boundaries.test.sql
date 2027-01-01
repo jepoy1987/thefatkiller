@@ -27,6 +27,11 @@ values ('fa2b0000-0000-4000-8000-000000000002',false,false,false,false)
 on conflict(user_id) do update set share_progress=false,share_nutrition=false,share_accountability=false,share_glp1_summary=false;
 insert into public.water_logs(user_id,amount_ml) values ('fa2b0000-0000-4000-8000-000000000002',250);
 
+-- Synthetic MFA fixture: models the verified Auth session with an owner-approved factor.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values('00000000-0000-4000-8000-000000000001','fa2b0000-0000-4000-8000-000000000005','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal,created_at,updated_at) values('00000000-0000-4000-8000-000000000002','fa2b0000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000001','aal2',now(),now());
+insert into auth.mfa_amr_claims(id,session_id,authentication_method,created_at,updated_at) values(gen_random_uuid(),'00000000-0000-4000-8000-000000000002','totp',now(),now());
+insert into private.admin_mfa_approved_factors(factor_id,operator_id,approved_by) values('00000000-0000-4000-8000-000000000001','fa2b0000-0000-4000-8000-000000000005','fa2b0000-0000-4000-8000-000000000004');
 insert into private.admin_case_grants(operator_id,target_id,approved_by,action,expires_at,coach_id) values ('fa2b0000-0000-4000-8000-000000000005','fa2b0000-0000-4000-8000-000000000002','fa2b0000-0000-4000-8000-000000000004','assign_coach',now()+interval '1 hour','fa2b0000-0000-4000-8000-000000000003');
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
@@ -56,6 +61,8 @@ select is((select count(*)::int from storage.objects where bucket_id='progress-p
 -- Admin creates the relationship but may not author coaching records or
 -- override the separate report authorization path.
 select set_config('request.jwt.claim.sub','fa2b0000-0000-4000-8000-000000000005',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','fa2b0000-0000-4000-8000-000000000005','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select lives_ok($$select public.admin_assign_coach_client('fa2b0000-0000-4000-8000-000000000003','fa2b0000-0000-4000-8000-000000000002')$$,'Admin assigns relationship');
 select throws_ok($$select public.save_coach_note('fa2b0000-0000-4000-8000-000000000002','Synthetic note',true)$$,'42501',null,'Admin cannot author coach note');
 select throws_ok($$select public.get_report_context('fa2b0000-0000-4000-8000-000000000002')$$,'42501',null,'Admin cannot override report relationship check');

@@ -12,7 +12,7 @@ export function SupportForm() {
     <label className="grid gap-1 text-sm font-medium">Authorized case ID<input name="case_id" required autoComplete="off" className="min-h-11 rounded-md border bg-background px-3" /></label>
     <button className={buttonStyles({className:'justify-self-start'})} disabled={pending}>{pending?'Checking authorization…':'Look up case'}</button>
     <div aria-live="polite" aria-atomic="true">
-      {!pending&&result.status==='denied'?<p className="text-sm text-destructive">The case could not be accessed. Check the authorized IDs or contact the owner.</p>:null}
+      {!pending&&result.status==='denied'?<p className="text-sm text-destructive">The case could not be accessed. Check the authorized IDs or reload this page to verify your authenticator again.</p>:null}
       {!pending&&result.status==='success'?<dl className="grid gap-2 rounded-md border p-4 text-sm">
         <div><dt className="font-medium">Member ID</dt><dd className="break-all">{result.memberId}</dd></div>
         <div><dt className="font-medium">Latest subscription plan</dt><dd>{result.planCode??'None recorded'}</dd></div>
