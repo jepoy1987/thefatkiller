@@ -1,3 +1,4 @@
+import {parseFulfillments,outcomes} from '../../../features/safety/review-fulfillment';
 import Link from 'next/link';
 import { requireLocalMember } from '../../../lib/data/member-account';
 import { parseReviewStatus } from '../../../features/safety/member-account';
@@ -9,7 +10,8 @@ import { withdrawTrackingProcessing } from '../../../server/actions/tracking-saf
 export const dynamic='force-dynamic';
 export default async function PrivacyPage({searchParams}:{searchParams:Promise<{error?:string}>}) {
   const {supabase}=await requireLocalMember();
-  const result=await supabase.rpc('tfk_member_review_status');
+  const [result,resolutions]=await Promise.all([supabase.rpc('tfk_member_review_status'),supabase.rpc('tfk_member_fulfillment_status')]);
+  const fulfilled=resolutions.error?null:parseFulfillments(resolutions.data);
   const reviews=result.error?null:parseReviewStatus(result.data);
   const query=await searchParams;
   return <main className="mx-auto max-w-2xl space-y-6 px-4 py-10">
@@ -21,6 +23,8 @@ export default async function PrivacyPage({searchParams}:{searchParams:Promise<{
       <form method="post" action="/api/member/tracking-export"><button className="min-h-11 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Download tracking JSON</button></form>
       <p className="text-sm">Keep the downloaded file private. If the export is too large, record a full data access review request below.</p>
     </section>
+    <section className="space-y-3 rounded-xl border p-4"><h2 className="text-xl font-bold">Reviewed account export</h2><p>Owner-authorized local delivery of a reviewed subset of personal records. Not a full account export; media, shared data, unreviewed fields and other categories are excluded. A recent sign-in is required.</p>
+      {fulfilled===null?<p role="status">Review status unavailable.</p>:fulfilled.filter(r=>['full_data_access','eligibility_review','privacy_support'].includes(r.kind)).map(r=><div key={r.kind} className="space-y-2"><p role="status">{outcomes[r.outcome]}</p>{r.downloadAvailable?<form method="post" action="/api/member/reviewed-export"><button className="min-h-11 rounded-lg border px-4 font-semibold">Download reviewed subset</button></form>:r.outcome==='export_ready'?<p>Authorization expired or delivery attempts exhausted. Withdraw and submit a fresh request.</p>:null}</div>)}</section>
     <section className="space-y-3 rounded-xl border p-4"><h2 className="text-xl font-bold">Withdraw permissions</h2><p>Withdrawing stops new tracking; it does not erase previously recorded information.</p>
       <form action={withdrawTrackingProcessing}><button className="min-h-11 rounded-lg border px-4 py-2 font-semibold">Withdraw tracking permission</button></form>
       <form action={withdrawOptionalConsent} className="space-y-3"><label className="block">Optional feature<select name="feature" className="block w-full rounded-lg border bg-background p-3" required><option value="">Select feature</option>{Object.entries(optionalFeatures).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="min-h-11 rounded-lg border px-4 py-2 font-semibold">Withdraw feature permission</button></form>
