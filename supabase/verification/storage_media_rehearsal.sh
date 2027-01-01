@@ -81,5 +81,6 @@ export TFK_LOCAL_STORAGE_BIN="$STORAGE_BUNDLE/bin/storage" TFK_MEDIA_BACKEND="$R
 case "${2:-}" in
   "") python "$CHECKOUT/supabase/verification/storage_media_rehearsal.py" ;;
   --privacy) python "$CHECKOUT/supabase/verification/storage_privacy_local.py" ;;
+  --legacy-revocation) python "$CHECKOUT/supabase/verification/storage_legacy_revocation_local.py" ;;
   *) echo "Unknown rehearsal mode"; exit 1 ;;
 esac
