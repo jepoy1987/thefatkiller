@@ -19,6 +19,7 @@ dr, backup = media.dr, media.backup
 q, req, passed = dr.q, dr.req, dr.passed
 sys.path.insert(0, str(dr.ROOT/"scripts"))
 import storage_backup_reconciliation as rec
+import backup_recovery_evidence as evidence
 
 custody = rec.custody
 DENIED = (400,401,403,404)
@@ -81,6 +82,40 @@ def finish(port, storage, uid):
     dr.truth(port,f"select not exists(select 1 from private.account_deletions where user_id={q(uid)})")
 
 
+def observe_deletion(port, uid, status, source, root, signer_key):
+    """Record separate minimal evidence from actual supported workflow checks."""
+    auth_exists=dr.scalar(port,f"select exists(select 1 from auth.users where id={q(uid)})")=="t"
+    queued=dr.scalar(port,f"select exists(select 1 from private.account_deletions where user_id={q(uid)})")=="t"
+    media_count=int(dr.scalar(port,f"select count(*) from storage.objects where split_part(name,'/',1)={q(uid)} or owner_id={q(uid)}"))
+    req((auth_exists and queued) if status=="REQUESTED" else
+        (not auth_exists and not queued and media_count==0),"deletion evidence does not match workflow state")
+    observation={"schema":"tfk.deletion-observation.v1","source":rec.source_token(source),
+                 "subject":rec.account_token(uid),"status":status,"auth_exists":auth_exists,
+                 "queued":queued,"storage_count":media_count,"observed_at":dt.datetime.now(dt.timezone.utc).isoformat()}
+    path=root/(secrets.token_hex(16)+".json")
+    evidence.signed_write(observation,path,signer_key)
+    return path
+
+
+def db_inventory(port,source,challenge,head):
+    # Same trusted freeze for row/column, schema and role fingerprints.
+    observed_at=dt.datetime.now(dt.timezone.utc).isoformat()
+    result=dr.psql(port,(dr.ROOT/"scripts/backup-database-reconciliation.sql").read_text(),"supabase_admin")
+    rows=evidence.inventory(result.splitlines())
+    original=dr.full_manifest(port)
+    req(set(rows)==set(original["data"]),"relation inventory coverage differs from independent enumeration")
+    return evidence.db_record(rows,source,challenge,head,observed_at,
+                              original["schema"],original["roles"])
+
+
+def append_observed(ledger,head,port,uid,status,source,trust,observer,observer_pub,observer_pin,ledger_key):
+    observed=observe_deletion(port,uid,status,source,trust,observer)
+    ledger,head=evidence.append_verified_observation(ledger,source,head,uid,observed,observer_pub,observer_pin)
+    path=trust/(f"ledger-{len(ledger['events'])}.json")
+    evidence.signed_write(ledger,path,ledger_key)
+    return ledger,head,path
+
+
 def main():
     port=dr.PORT
     dr.RUNNING[dr.SOURCE]=(port,dr.KEY)
@@ -128,7 +163,13 @@ def main():
             cli(keygen,"-o",identity)
             archive_key,archive_pub,archive_pin=signer(root,"archive-signing")
             checkpoint_key,checkpoint_pub,checkpoint_pin=signer(root,"checkpoint-signing")
-            req(archive_pin!=checkpoint_pin,"independent trust")
+            ledger_key,ledger_pub,ledger_pin=signer(root,"deletion-ledger")
+            observer_key,observer_pub,observer_pin=signer(root,"deletion-observer")
+            anchor_key,anchor_pub,anchor_pin=signer(root,"ledger-anchor")
+            approval_key,approval_pub,approval_pin=signer(root,"retirement-approver")
+            receipt_key,receipt_pub,receipt_pin=signer(root,"retirement-receipt")
+            db_key,db_pub,db_pin=signer(root,"database-evidence")
+            req(len({archive_pin,checkpoint_pin,ledger_pin,observer_pin,anchor_pin,approval_pin,receipt_pin,db_pin})==8,"independent trust")
             challenge=secrets.token_hex(16)
             with media.Storage(port,media.BACKEND,"authoritative-source") as src:
                 for k,data in rows.items(): src.put(*k,data)
@@ -152,9 +193,31 @@ def main():
                 # Real deletion of C and queued D after the backup; queue for C
                 # disappears via Auth cascade. A food completes, B is expired;
                 # one active progress photo replaced (generation change).
+                ledger,head=evidence.ledger_empty(source_url),evidence.ZERO
                 queue(port,media.C)
+                ledger,head,old_ledger_path=append_observed(ledger,head,port,media.C,"REQUESTED",source_url,trust,observer_key,observer_pub,observer_pin,ledger_key)
                 finish(port,src,media.C)
+                ledger,head,_=append_observed(ledger,head,port,media.C,"COMPLETED",source_url,trust,observer_key,observer_pub,observer_pin,ledger_key)
                 queue(port,media.D)
+                ledger,head,ledger_path=append_observed(ledger,head,port,media.D,"REQUESTED",source_url,trust,observer_key,observer_pub,observer_pin,ledger_key)
+                # Anchor head separately; a valid older signed ledger is refused.
+                reject(lambda:evidence.ledger_read(old_ledger_path,ledger_pub,ledger_pin,source_url,head),"Valid signed rollback ledger rejected")
+                reject(lambda:evidence.append_event(ledger,source_url,head,media.C,"REQUESTED","c"*64,dt.datetime.now(dt.timezone.utc).isoformat()),"Completed subject replay rejected")
+                external=root/"independent-ledger-copy";external.mkdir(mode=0o700)
+                external_ledger=external/"latest.json"
+                evidence.signed_write(ledger,external_ledger,ledger_key)
+                anchor_dir=root/"independent-anchor";anchor_dir.mkdir(mode=0o700)
+                anchor_path=anchor_dir/"head.json"
+                evidence.signed_write(evidence.anchor_record(ledger,source_url,head),anchor_path,anchor_key)
+                old_anchor=anchor_dir/"old-head.json"
+                stale=evidence.signed_read(old_ledger_path,ledger_pub,ledger_pin,evidence.LEDGER)
+                evidence.signed_write(evidence.anchor_record(stale,source_url,evidence.digest(stale["events"][-1])),old_anchor,anchor_key)
+                ledger_path.unlink()
+                ledger=evidence.anchored_ledger(external_ledger,ledger_pub,ledger_pin,anchor_path,anchor_pub,anchor_pin,source_url,head)
+                reject(lambda:evidence.anchored_ledger(external_ledger,ledger_pub,ledger_pin,old_anchor,anchor_pub,anchor_pin,source_url,head),
+                       "Valid old signed anchor rejected against latest ledger")
+                req(not any(uid.encode() in external_ledger.read_bytes() for uid in (media.C,media.D)),"raw IDs in ledger")
+                passed("Signed deletion chain survives loss of primary evidence; external head rejects rollback and replays")
                 dr.psql(port,f"update public.food_photo_analyses set status='completed' where id={q(dr.obj(3))}")
                 dr.psql(port,f"update public.food_photo_analyses set expires_at=now()-interval '1 second' where id={q(dr.obj(4))}")
                 src.put(*keys[1],media.jpeg(21),upsert=True)
@@ -167,6 +230,11 @@ def main():
                 rec.seal(current,source_url,challenge,checkpoint,signature,checkpoint_key)
                 verified=rec.load(checkpoint,signature,checkpoint_pub,checkpoint_pin,source_url,challenge)
                 req(verified["accounts"]==sorted([rec.account_token(media.A),rec.account_token(media.B)]),"account commitments")
+                req(evidence.deletion_holds(ledger,source_url,head,verified,users)==
+                    {"requested_holds":1,"completed_holds":1},"durable deletion hold")
+                contradiction={**verified,"accounts":sorted([*verified["accounts"],rec.account_token(media.C)])}
+                reject(lambda:evidence.deletion_holds(ledger,source_url,head,contradiction,[]),"Current checkpoint contradicting deletion ledger rejected")
+                passed("Durable ledger distinguishes completed and pending deletion despite queue cascade")
                 req(not any(uid.encode() in checkpoint.read_bytes() for uid in (media.A,media.B,media.C,media.D)),"raw roster leaked")
                 passed("Fresh independent signed checkpoint excludes completed and queued deletion identities without raw IDs")
                 reject(lambda:rec.load(checkpoint,signature,archive_pub,archive_pin,source_url,challenge),"Wrong checkpoint signer rejected")
@@ -195,7 +263,38 @@ def main():
                 ncat=custody.load_catalog(npath,nsig,archive_pub,archive_pin,fresh["run_id"])
                 req(rec.plan(new,ncat,verified,work,identity,source_url,challenge,age,keygen)[0]["status"]=="ELIGIBLE_FOR_REVIEW","fresh archive blocked")
                 passed("Fresh independently verified export contains only the two currently eligible media objects")
-            dr.stop(dr.SOURCE)
+                replacement=root/"replacement-offsite"
+                replacement.mkdir(mode=0o700)
+                for a in new.iterdir(): shutil.copyfile(a,replacement/a.name)
+                old_copies=[primary,offsite];new_copies=[new,replacement]
+                plan_args=(old_copies,new_copies,cat,ncat,verified,ledger,head,source_url,challenge,work,identity,age,keygen)
+                approval=evidence.retirement_plan(*plan_args)
+                approval_path=trust/"retirement-approval.json"
+                approval_digest=evidence.signed_write(approval,approval_path,approval_key)
+                receipt_path=trust/"retirement-receipt.json"
+                # Missing replacement copy must prevent any old copy removal.
+                replacement_file=next(replacement.iterdir())
+                payload=replacement_file.read_bytes()
+                replacement_file.unlink()
+                try:
+                    reject(lambda:evidence.retire_synthetic(approval_path,approval_pub,approval_pin,approval_digest,
+                        *plan_args,receipt_path,receipt_key,root),"Missing replacement refuses entire retirement")
+                    req(all(len(list(p.iterdir()))==2 for p in old_copies),"old copy modified during refusal")
+                finally:
+                    replacement_file.write_bytes(payload)
+                reject(lambda:evidence.retire_synthetic(approval_path,approval_pub,approval_pin,"0"*64,
+                    *plan_args,receipt_path,receipt_key,root),"Mismatched approval digest refuses retirement")
+                # Keep historical run available for clone CLI blocker proof;
+                # execute retirement only after that proof below.
+                authoritative=db_inventory(port,source_url,challenge,head)
+                authoritative_path=trust/"authoritative-db.json"
+                evidence.signed_write(authoritative,authoritative_path,db_key)
+                req(len(authoritative["relations"])==105,"full scoped inventory size")
+                passed("Signed current database inventory covers all 105 scoped relations")
+            # Fresh authoritative cold snapshot for positive relational equality
+            # test; old DB snapshot remains separate and is never exposed.
+            current_backup=dr.backup(dr.SOURCE,port,dr.KEY,"current-authoritative")
+
             restored,rport,_=dr.restore(baseline,"historical-clone")
             req(rec.compare_accounts(roster(rport),verified)=={"restored_accounts":4,"hold_accounts":2},"historical auth resurrection not detected")
             restored_roster=trust/"clone-roster.json"
@@ -214,6 +313,19 @@ def main():
             req(cli_result["status"]=="REVIEW_REQUIRED" and cli_result["hold_accounts"]==2 and
                 all(a["status"]=="HOLD_RECONCILIATION" for a in cli_result["archives"]),"CLI plan wrong")
             passed("Historical database restores deleted and queued identities; actual CLI reports two activation blockers")
+            historical=db_inventory(rport,source_url,challenge,head)
+            comparison=evidence.db_compare(authoritative,historical,source_url,challenge,head)
+            req(comparison["status"]=="HOLD" and "auth.users" in comparison["changed"] and
+                "storage.objects" in comparison["changed"],"historical relation mismatch not detected")
+            passed("Full relation comparison holds historical database with stale Auth and Storage rows")
+            receipt=evidence.retire_synthetic(approval_path,approval_pub,approval_pin,approval_digest,
+                *plan_args,receipt_path,receipt_key,root)
+            req(evidence.signed_read(receipt_path,receipt_pub,receipt_pin,evidence.RECEIPT)==receipt and
+                all(not list(p.iterdir()) for p in old_copies) and
+                all(len(list(p.iterdir()))==1 for p in new_copies),"retirement receipt/copies")
+            reject(lambda:evidence.retire_synthetic(approval_path,approval_pub,approval_pin,approval_digest,
+                *plan_args,receipt_path,receipt_key,root),"Retirement replay with existing receipt refused")
+            passed("Approved synthetic old archive copies retired; independently signed receipt and both verified replacements preserved")
             with media.Storage(rport,dr.WORK/"reconciled-backend","historical-clone") as dst:
                 # Replay exact synthetic deletion evidence; C complete, D still
                 # queued. Keep clone offline while removing C, blocking D reads.
@@ -250,11 +362,49 @@ def main():
                 finish(rport,dst,media.D)
                 req(rec.compare_accounts(roster(rport),verified)["hold_accounts"]==0,"account hold not cleared")
                 passed("Remaining account hold clears only after supported completion; clone remains offline")
+            # Auth hold clearance alone cannot release the historical clone.
+            after=db_inventory(rport,source_url,challenge,head)
+            mismatch=evidence.db_compare(authoritative,after,source_url,challenge,head)
+            req(mismatch["status"]=="HOLD" and "public.food_photo_analyses" in mismatch["changed"],
+                "stale dependent application rows not detected")
+            passed("Auth holds clear but dependent food records still differ; full database gate refuses activation")
             dr.stop(restored)
+            exact,exact_port,_=dr.restore(current_backup,"current-authoritative-clone")
+            exact_record=db_inventory(exact_port,source_url,challenge,head)
+            authoritative_verified=evidence.signed_read(authoritative_path,db_pub,db_pin,evidence.DB)
+            positive=evidence.db_compare(authoritative_verified,exact_record,source_url,challenge,head)
+            req(positive["status"]=="MATCH_FOR_REVIEW" and positive["relations"]==105,"fresh clone relation mismatch")
+            passed("Fresh independent database snapshot matches all 105 relation, schema and role fingerprints")
+            gated=evidence.database_review(authoritative_verified,exact_record,ledger,verified,roster(exact_port),
+                                           source_url,challenge,head)
+            req(gated["status"]=="HOLD" and gated["requested_holds"]==1,"pending ledger hold ignored")
+            # Exercise combined read-only CLI with independently pinned evidence.
+            candidate_path=trust/"candidate-db.json"
+            candidate_path.write_text(json.dumps(exact_record))
+            clone_roster=trust/"current-clone-roster.json"
+            clone_roster.write_text(json.dumps(roster(exact_port)))
+            cmd=[sys.executable,str(dr.ROOT/"scripts/backup_recovery_evidence.py"),"compare-db",
+                 "--authoritative",str(authoritative_path),"--candidate",str(candidate_path),
+                 "--public-key",str(db_pub),"--public-key-sha256",db_pin,"--source",source_url,
+                 "--challenge",challenge,"--head",head,"--ledger",str(external_ledger),
+                 "--ledger-public-key",str(ledger_pub),"--ledger-public-key-sha256",ledger_pin,
+                 "--anchor",str(anchor_path),"--anchor-public-key",str(anchor_pub),"--anchor-public-key-sha256",anchor_pin,
+                 "--checkpoint",str(checkpoint),"--checkpoint-signature",str(signature),
+                 "--checkpoint-public-key",str(checkpoint_pub),"--checkpoint-public-key-sha256",checkpoint_pin,
+                 "--restored-roster",str(clone_roster)]
+            result=dr.run(cmd,cli_env)
+            req(result.returncode==0 and json.loads(result.stdout)["status"]=="HOLD","combined CLI skipped pending hold")
+            passed("Actual combined recovery CLI blocks even an exact DB match while pending deletion remains")
+            # Alter one same-count row on the disposable positive clone.
+            dr.psql(exact_port,f"update public.profiles set display_name='Synthetic changed after recovery' where id={q(media.A)}")
+            changed=evidence.db_compare(authoritative_verified,db_inventory(exact_port,source_url,challenge,head),source_url,challenge,head)
+            req(changed["status"]=="HOLD" and "public.profiles" in changed["changed"],"same-count value change not detected")
+            passed("Same-count dependent profile change detected; activation hold restored")
+            dr.stop(exact)
             req(not list(work.iterdir()),"plaintext residue")
         req(not root.exists(),"temporary residue")
         passed("Synthetic checkpoint, keys, archive copies and decrypted files removed")
-        print("DELETION RECONCILIATION PASS; real provider retention and full database row reconciliation not exercised",flush=True)
+        print("DURABLE EVIDENCE AND RETIREMENT REHEARSAL PASS; hosted provider retirement/physical erase and live recovery activation NOT exercised",flush=True)
     finally:
         for data in list(dr.RUNNING): dr.stop(data)
 
