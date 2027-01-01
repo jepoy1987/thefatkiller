@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.food_photo_analyses","public.food_logs","public.profiles"}'
+\set locked_functions '{"public.claim_food_photo","public.confirm_food_photo","public.expire_food_photo","public.finish_food_photo","public.get_daily_nutrition"}'
+\set locked_calls '{"select public.confirm_food_photo(null::uuid,null::jsonb,null::public.meal_type,null::timestamptz,null::text)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions,auth;
@@ -65,3 +76,5 @@ reset role;
 select ok(public.expire_food_photo('74444444-4444-4444-8444-444444444444','71111111-1111-4111-8111-111111111111'),'Cleanup expires cleared analysis');
 select is((select result_json from public.food_photo_analyses where id='74444444-4444-4444-8444-444444444444'),null::jsonb,'Expiry purges structured details');
 select * from finish();rollback;
+
+\endif

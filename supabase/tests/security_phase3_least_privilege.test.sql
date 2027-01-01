@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.coach_client_relationships","public.coach_goals","public.coach_notes","public.coaching_privacy_settings","public.user_roles","public.user_subscriptions","private.admin_case_audit","private.admin_case_grants","private.admin_operations_config"}'
+\set locked_functions '{"public.admin_assign_coach_client","public.admin_assign_internal_plan","public.admin_grant_coach_role","public.admin_support_lookup","public.get_coach_client_summary","public.get_coach_dashboard","public.get_report_context","public.save_coaching_privacy"}'
+\set locked_calls '{"select public.admin_assign_internal_plan(null::uuid,null::text)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 create extension if not exists pgtap;
 set local search_path=public,extensions,auth;
@@ -105,3 +116,5 @@ select ok((select uses=0 from private.admin_case_grants where id='fa3d0000-0000-
 select ok((select count(*)=0 from private.admin_case_audit where case_id='fa3d0000-0000-4000-8000-000000000004') is true,'Failed mutation does not create success audit');
 select * from finish();
 rollback;
+
+\endif

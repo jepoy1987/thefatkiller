@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.food_logs","public.foods","public.profiles","public.saved_meal_items","public.saved_meals","public.water_logs"}'
+\set locked_functions '{"public.get_daily_nutrition","public.log_saved_meal"}'
+\set locked_calls '{}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 set local search_path = public, extensions, auth;
 select plan(22);
@@ -50,3 +61,5 @@ select throws_ok(format($$select * from public.log_saved_meal(%L,'dinner',now())
 
 select * from finish();
 rollback;
+
+\endif

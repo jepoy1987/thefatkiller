@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.conversation_ai_settings","public.conversations","public.messages","private.ai_generation_audits"}'
+\set locked_functions '{"public.get_or_create_conversation","public.send_message","private.current_user_is_active_conversation_participant","private.guard_messaging_account_state","private.messaging_deletion_authorized","public.prepare_account_deletion"}'
+\set locked_calls '{"select public.get_or_create_conversation(null::uuid)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,private,extensions,auth;
@@ -322,3 +333,5 @@ select is((select pg_get_constraintdef(oid,true) from pg_constraint
 
 select * from finish();
 rollback;
+
+\endif
