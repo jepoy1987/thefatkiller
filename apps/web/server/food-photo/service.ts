@@ -17,7 +17,7 @@ export async function cleanupFoodPhotos(userId:string){
  }
 }
 export async function analyzeFoodPhoto(userId:string,id:string,retry:boolean,image:Uint8Array){
- const mode=foodPhotoMode();if(mode==='disabled')throw new FoodPhotoError('not_configured');
+ const mode=foodPhotoMode(process.env,userId);if(mode==='disabled')throw new FoodPhotoError('not_configured');
  const client=worker();await cleanupFoodPhotos(userId);
  return runFoodPhoto(image,{
   claim:async()=>{const {data,error}=await client.rpc('claim_food_photo',{p_id:id,p_user_id:userId,p_retry:retry});if(error)throw new Error(error.code==='54000'?'Analysis limit reached. Try later or log manually.':'Analysis unavailable.');return data as unknown as {claimed:boolean;analysis:FoodPhotoAnalysis};},

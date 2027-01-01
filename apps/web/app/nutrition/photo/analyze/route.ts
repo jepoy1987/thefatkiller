@@ -15,7 +15,7 @@ export async function POST(request:NextRequest){
  const client=(await createClient());const {data:{user}}=await client.auth.getUser();
  if(!user)return NextResponse.json({error:'Sign in to analyze a photo.'},{status:401});
  if(!hasFeature(await getCurrentEntitlements(client),'ai_food_photo'))return NextResponse.json({error:'Photo logging is not included in your current access. Manual logging is available.'},{status:403});
- if(foodPhotoMode()==='disabled')return NextResponse.json({error:'Photo analysis is not available yet. Please log manually.'},{status:409});
+ if(foodPhotoMode(process.env,user.id)==='disabled')return NextResponse.json({error:'Photo analysis is not available yet. Please log manually.'},{status:409});
  let stage='multipart';
  try{
   const reader=request.body?.getReader();if(!reader)throw new Error('empty');const chunks:Uint8Array[]=[];let size=0;
