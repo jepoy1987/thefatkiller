@@ -52,7 +52,7 @@ export default async function TrackingSetupPage({ searchParams }: { searchParams
       <p>Start with a neutral check-in. AI, medication journaling, sensitive coaching sharing, targets, weight and scoring are not part of this review.</p>
       <button className={button}>Finish tracking-only setup</button></form>}
     {status?.stage === 'tracking_ready' && 'checkedInToday' in status && <section className="space-y-4">
-      <h2 className="text-xl font-bold">Your check-in</h2><p>Optional. There is no streak, score or progress target.</p>
+      <Link className="block underline font-semibold" href="/member">Open tracking dashboard</Link><h2 className="text-xl font-bold">Your check-in</h2><p>Optional. There is no streak, score or progress target.</p>
       {status.checkedInToday ? <p role="status">Check-in recorded for today.</p> : <form action={recordTrackingCheckIn}><button className={button}>Record a check-in</button></form>}
     </section>}
     {status?.stage === 'tracking_ready' && <section className="space-y-4 border-t pt-5">
@@ -66,6 +66,8 @@ export default async function TrackingSetupPage({ searchParams }: { searchParams
     </section>}
     <footer className="space-y-4 border-t pt-5">
       <form action={withdrawOptionalConsent} className="space-y-2"><label className="block">Withdraw an optional feature permission<select className="block w-full rounded-lg border bg-background p-3" name="feature" required><option value="">Select feature</option>{Object.entries(optionalFeatures).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className={secondary}>Withdraw feature permission</button></form>
+      <Link className="block underline" href="/settings/privacy">Privacy and data</Link>
+      <Link className="block underline" href="/settings/billing">Billing summary</Link>
       <Link className="block underline" href="/settings/account">Account deletion</Link>
       <form action={withdrawTrackingProcessing}><button className={secondary}>Withdraw tracking permission</button></form>
       <form action={logout}><button className={secondary}>Sign out</button></form>
