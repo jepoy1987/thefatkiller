@@ -230,6 +230,91 @@ early-retirement job or provider deletion receipts.
 
 See [local reconciliation evidence](../qa/storage-account-deletion-backup-reconciliation.md).
 
+### Durable deletion evidence and reviewed backup retirement (draft)
+
+A current-state checkpoint alone does not survive loss of the authoritative
+database or establish completed deletion. The synthetic rehearsal exercises a
+separate signed deletion witness, chained ledger, separately signed latest-head
+anchor, independent custody receipt and read-only full relation comparison in
+`scripts/backup_recovery_evidence.py`. Event evidence must be collected from the
+supported worker/Auth/Storage workflow, never inferred from a missing Auth row
+alone; authenticate the witness and verify request/completion state. Maintain an
+externally controlled monotonic latest-head register, independently signed
+anchor (sequence/head and ledger snapshot hash), protected pseudonymous ledger
+and separate signing pins. An old valid ledger and old valid anchor do not
+establish freshness unless checked against the independently known latest head.
+Do not publish commitments or raw member IDs. Approve custody/retention policy
+and automation separately; this draft does not wire an automatic worker,
+distributed lock, production append service or external immutable ledger.
+
+For real retention decisions, quarantine held mixed archives and independently
+verify the current-source snapshot, deletion evidence, fresh replacement
+coverage for all current eligible material, exact signed catalog hashes and
+**every** copy/provider version. Obtain explicit independent signed approval
+binding old/replacement runs, source, challenge, ledger head and exact copy
+inventory; preserve reviewed approval and per-copy completion evidence in
+separate custody. The synthetic runner re-preflights and removes only exact
+approved private local files, checks the replacement copies again and signs a
+completion receipt; it intentionally has no production apply CLI. An interrupted
+multi-copy operation must remain an incident until independently checked; do not
+mark success on missing files alone. Physical DB backups require a separate
+approved retirement plan; nothing here removes real provider copies, replicas,
+versions, immutable backups or previously downloaded media.
+
+Under approved source/clone provenance and consistent write freeze, use the
+read-only `scripts/backup-database-reconciliation.sql` through psql
+(`-X -qAt -v ON_ERROR_STOP=1`) on both the actual authoritative source and
+isolated clone. It outputs bounded per-relation fingerprints only. Independently
+capture schema-only and role-membership/configuration fingerprints with the
+same trusted read-only tooling and freeze; preserve observation time and source
+binding. The local rehearsal uses the existing normalized pg_dump/role helper.
+Sign the authoritative manifest with an independent database-evidence signer,
+and capture a private 0600 candidate manifest plus the clone's **complete**
+Auth roster. The current draft exposes signature verification and combined
+comparison CLI; manifest/ledger/retirement record creation is demonstrated by
+the synthetic harness, not installed as a production service.
+
+    python3 scripts/backup_recovery_evidence.py verify-ledger \
+      --ledger /approved/private-trust/latest.json \
+      --public-key /approved/private-trust/ledger-public.pem \
+      --public-key-sha256 "<independently-pinned-ledger-key-DER-SHA256>" \
+      --source "<verified-source-project-url>" --head "<externally-known-latest-head>" \
+      --anchor /approved/independent-anchor/latest.json \
+      --anchor-public-key /approved/private-trust/anchor-public.pem \
+      --anchor-public-key-sha256 "<independently-pinned-anchor-key-DER-SHA256>"
+
+    python3 scripts/backup_recovery_evidence.py compare-db \
+      --authoritative /approved/private-trust/signed-current-db.json \
+      --candidate /approved/encrypted-work-volume/clone-db.json \
+      --public-key /approved/private-trust/db-public.pem \
+      --public-key-sha256 "<independently-pinned-db-key-DER-SHA256>" \
+      --source "<verified-source-project-url>" --challenge "<fresh-trusted-challenge>" \
+      --head "<externally-known-latest-head>" \
+      --ledger /approved/private-trust/latest.json \
+      --ledger-public-key /approved/private-trust/ledger-public.pem \
+      --ledger-public-key-sha256 "<independently-pinned-ledger-key-DER-SHA256>" \
+      --anchor /approved/independent-anchor/latest.json \
+      --anchor-public-key /approved/private-trust/anchor-public.pem \
+      --anchor-public-key-sha256 "<independently-pinned-anchor-key-DER-SHA256>" \
+      --checkpoint /approved/private-trust/current-checkpoint.json \
+      --checkpoint-signature /approved/private-trust/current-checkpoint.sig \
+      --checkpoint-public-key /approved/private-trust/checkpoint-public.pem \
+      --checkpoint-public-key-sha256 "<independently-pinned-checkpoint-key-DER-SHA256>" \
+      --restored-roster /approved/encrypted-work-volume/clone-roster.json
+
+Exit 0 means comparison completed, not approval. HOLD any missing/unexpected/
+changed relation, schema/role mismatch, pending/completed deletion or roster
+hold, stale evidence, incomplete inventory or contradictory checkpoint. Exact
+relation match is only MATCH_FOR_REVIEW, not production activation. The collector
+covers bounded ordinary relations in the declared schemas; it does not compare
+sequence state, foreign/managed schemas, external services, object bytes,
+session/capability caches or physical provider backups. Require approved broader
+reconciliation, real offsite custody and measured hosted recovery before
+activation. Never silently exclude a differing relation or treat equal counts
+as equal data.
+
+See [durable evidence rehearsal](../qa/storage-durable-deletion-retirement-recovery.md).
+
 ## Database export and restore preparation
 
 Daily cloud backups are the current database protection. Before relying on them, record the backup inventory and freshness independently each day. An additional logical export can protect against source-project/account loss; its destination/credentials/retention need approval and are not configured here. Use the installed CLI's documented `db dump --help` workflow for roles, schema and COPY data; verify that `auth`, application/private schemas, migration inventory and relevant Storage metadata are actually included. Do not assume a public-schema-only dump covers Auth. Encrypt dumps immediately and never attach them to a PR.
