@@ -10,7 +10,7 @@ export const getCoachingNavigation = cache(async function getCoachingNavigation(
   const [{data:role},{data:client}] = await Promise.all([
     supabase.rpc('get_current_app_role'), supabase.rpc('get_client_coaching_summary'),
   ]);
-  return { role:role as AppRole|null, hasClientRelationship:Boolean(client), canCoach:role==='admin'||role==='coach' };
+  return { role:role as AppRole|null, hasClientRelationship:Boolean(client), canCoach:role==='coach' };
 });
 
 export async function getCoachDashboard() {

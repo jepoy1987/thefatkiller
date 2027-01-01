@@ -27,6 +27,7 @@ values ('fa2b0000-0000-4000-8000-000000000002',false,false,false,false)
 on conflict(user_id) do update set share_progress=false,share_nutrition=false,share_accountability=false,share_glp1_summary=false;
 insert into public.water_logs(user_id,amount_ml) values ('fa2b0000-0000-4000-8000-000000000002',250);
 
+insert into private.admin_case_grants(operator_id,target_id,approved_by,action,expires_at,coach_id) values ('fa2b0000-0000-4000-8000-000000000005','fa2b0000-0000-4000-8000-000000000002','fa2b0000-0000-4000-8000-000000000004','assign_coach',now()+interval '1 hour','fa2b0000-0000-4000-8000-000000000003');
 set local role anon;
 select set_config('request.jwt.claim.sub','',true);
 select throws_ok($$select public.get_coach_client_summary('fa2b0000-0000-4000-8000-000000000002')$$,'42501',null,'anonymous summary denied');

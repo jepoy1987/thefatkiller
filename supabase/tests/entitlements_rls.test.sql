@@ -30,8 +30,7 @@ select ok((select limits->'progress_photos'->'max_active' = 'null'::jsonb from p
 
 select set_config('request.jwt.claim.sub','62626262-6262-4626-8626-626262626262',true);
 select is((select count(*)::int from public.user_subscriptions),0,'users cannot read another subscription');
-with changed as (update public.user_subscriptions set status='active' returning 1)
-select is((select count(*)::int from changed),0,'users cannot update subscriptions');
+select throws_ok($$update public.user_subscriptions set status='active'$$,'42501',null,'users cannot update subscriptions');
 
 reset role;
 update public.user_subscriptions set status='canceled' where user_id='61616161-6161-4616-8616-616161616161';
@@ -42,6 +41,9 @@ select is((select subscription_status::text from public.get_current_entitlements
 
 reset role;
 update public.user_roles set role='admin' where user_id='61616161-6161-4616-8616-616161616161';
+update private.admin_operations_config set internal_grants_enabled=true;
+insert into private.admin_case_grants(operator_id,target_id,approved_by,action,expires_at,plan_code,membership_end) values ('61616161-6161-4616-8616-616161616161','62626262-6262-4626-8626-626262626262','62626262-6262-4626-8626-626262626262','grant_internal_plan',now()+interval '1 hour','coach',now()+interval '7 days');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','61616161-6161-4616-8616-616161616161',true);
 select lives_ok($$select public.admin_assign_internal_plan('62626262-6262-4626-8626-626262626262','coach')$$,'verified admin can assign an internal plan');

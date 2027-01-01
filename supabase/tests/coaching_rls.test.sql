@@ -11,10 +11,11 @@ update public.user_roles set role='admin' where user_id='81111111-1111-4111-8111
 update public.user_roles set role='coach' where user_id in ('82222222-2222-4222-8222-222222222222','83333333-3333-4333-8333-333333333333');
 insert into public.progress_photos(user_id,storage_path) values('84444444-4444-4444-8444-444444444444','84444444-4444-4444-8444-444444444444/test.jpg');
 insert into public.user_subscriptions(user_id,plan_id,status,provider) select u.id,p.id,'active','internal' from (values('82222222-2222-4222-8222-222222222222'::uuid),('83333333-3333-4333-8333-333333333333'::uuid))u(id) cross join public.plans p where p.code='coach';
+insert into private.admin_case_grants(operator_id,target_id,approved_by,action,expires_at,coach_id) values ('81111111-1111-4111-8111-111111111111','84444444-4444-4444-8444-444444444444','83333333-3333-4333-8333-333333333333','assign_coach',now()+interval '1 hour','82222222-2222-4222-8222-222222222222');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','81111111-1111-4111-8111-111111111111',true);
 select lives_ok($$select public.admin_assign_coach_client('82222222-2222-4222-8222-222222222222','84444444-4444-4444-8444-444444444444')$$,'Admin assigns relationship');
-select is((select status::text from public.coach_client_relationships limit 1),'active','Relationship is active');
+select is((select count(*)::int from public.coach_client_relationships),0,'Admin cannot read assigned relationship');
 select set_config('request.jwt.claim.sub','82222222-2222-4222-8222-222222222222',true);
 select is((select count(*)::int from public.coach_client_relationships),1,'Assigned coach sees relationship');
 select lives_ok($$select public.get_coach_client_summary('84444444-4444-4444-8444-444444444444')$$,'Assigned coach reads summary');
@@ -36,7 +37,7 @@ select set_config('request.jwt.claim.sub','82222222-2222-4222-8222-222222222222'
 select is((public.get_coach_client_summary('84444444-4444-4444-8444-444444444444')->'glp1_summary')::text,'null','GLP-1 summary blocked by default');
 select is((select count(*)::int from public.progress_photos),0,'Coach cannot read client progress photos');
 select set_config('request.jwt.claim.sub','84444444-4444-4444-8444-444444444444',true);
-update public.coaching_privacy_settings set share_glp1_summary=true where user_id='84444444-4444-4444-8444-444444444444';
+select public.save_coaching_privacy((select id from public.coach_client_relationships where status='active'),false,false,false,true);
 select set_config('request.jwt.claim.sub','82222222-2222-4222-8222-222222222222',true);
 select isnt((public.get_coach_client_summary('84444444-4444-4444-8444-444444444444')->'glp1_summary')::text,'null','GLP-1 bounded summary enabled after consent');
 select * from finish();

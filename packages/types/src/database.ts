@@ -177,6 +177,8 @@ export type Database = {
       }
       coaching_privacy_settings: {
         Row: {
+          confirmed_at: string | null
+          confirmed_relationship_id: string | null
           share_accountability: boolean
           share_glp1_details: boolean
           share_glp1_summary: boolean
@@ -186,6 +188,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          confirmed_at?: string | null
+          confirmed_relationship_id?: string | null
           share_accountability?: boolean
           share_glp1_details?: boolean
           share_glp1_summary?: boolean
@@ -195,6 +199,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          confirmed_at?: string | null
+          confirmed_relationship_id?: string | null
           share_accountability?: boolean
           share_glp1_details?: boolean
           share_glp1_summary?: boolean
@@ -203,7 +209,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "coaching_privacy_settings_confirmed_relationship_id_fkey"
+            columns: ["confirmed_relationship_id"]
+            isOneToOne: false
+            referencedRelation: "coach_client_relationships"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       conversation_ai_settings: {
         Row: {
@@ -2098,6 +2112,10 @@ export type Database = {
         Args: { target_plan_code: string; target_user_id: string }
         Returns: string
       }
+      admin_support_lookup: {
+        Args: { p_target_user_id: string; p_case_id: string }
+        Returns: Json
+      }
       admin_grant_coach_role: {
         Args: { target_user_id: string }
         Returns: undefined
@@ -2393,6 +2411,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_coaching_privacy: {
+        Args: { p_relationship_id: string; p_share_progress: boolean; p_share_nutrition: boolean; p_share_accountability: boolean; p_share_glp1_summary: boolean }
+        Returns: undefined
       }
       save_coach_note: {
         Args: { p_client_id: string; p_client_visible: boolean; p_note: string }

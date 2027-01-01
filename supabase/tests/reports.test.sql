@@ -15,7 +15,8 @@ select u.id::uuid,p.id,'active','internal' from (values('91111111-1111-4111-8111
 insert into public.coach_client_relationships(coach_user_id,client_user_id,status) values('93333333-3333-4333-8333-333333333333','91111111-1111-4111-8111-111111111111','active');
 
 -- Every fixture and assertion rolls back, including on staging.
-insert into public.coaching_privacy_settings(user_id) values('91111111-1111-4111-8111-111111111111');
+insert into public.coaching_privacy_settings(user_id,share_progress,share_nutrition,share_accountability,confirmed_relationship_id,confirmed_at)
+ select '91111111-1111-4111-8111-111111111111',true,true,true,id,now() from public.coach_client_relationships where client_user_id='91111111-1111-4111-8111-111111111111' and status='active';
 update public.profiles set timezone='America/Chicago' where id='91111111-1111-4111-8111-111111111111';
 insert into public.user_goals(user_id,starting_weight,goal_weight,height,activity_level,daily_calorie_target,daily_protein_target,daily_carbs_target,daily_fat_target,daily_water_target,daily_step_target)
 values('91111111-1111-4111-8111-111111111111',90,80,175,'lightly_active',2000,150,200,65,2500,8000);
