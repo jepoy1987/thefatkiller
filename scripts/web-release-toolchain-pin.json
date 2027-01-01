@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "scope": "local-verified-pr68-baseline-not-publisher-attestation",
+  "toolchain": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "nodeExecutableSha256": "564f3d4289b0ce68b048c6ec3555e7b37154ff4419409c7f1319ab211609d9cd",
+    "pnpmEntrypointSha256": "98e6b99a881d64a1cc982c3e60aa260bf02160386b12e74475e06486dc74b090",
+    "pnpmCoreSha256": "0f95fe4c4efe18a6cf978613f972c041aad1f1e9b5d484c14090adabe1f246e8"
+  },
+  "lockSha256": "452a1ab8cdccd360ec57b3ff9fc14da6190b0d3f2efc33c6cd24f1055566474c",
+  "installedTree": {
+    "sha256": "08e7ef7137936c1619433be2bb07ac2a08d33d16e136b131cf331ff9dd6cbb6b",
+    "files": 23536,
+    "links": 1314,
+    "dirs": 3428,
+    "bytes": 892946416,
+    "wrappers": 82
+  },
+  "priorExactTreeSha256": "53a454a4adcf2899f3289086a532eef31ddcaec41ab0ceb2c6f838b5442c781b"
+}
