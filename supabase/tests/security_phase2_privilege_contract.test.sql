@@ -35,6 +35,7 @@ insert into phase2_reviewed_rpc values
  ('public.admin_grant_coach_role(uuid)'),
  ('public.admin_assign_internal_plan(uuid,text)'),
  ('public.admin_support_lookup(uuid,uuid)'),
+ ('public.admin_mfa_ready()'),
  ('public.save_coaching_privacy(uuid,boolean,boolean,boolean,boolean)'),
  ('public.confirm_food_photo(uuid,jsonb,public.meal_type,timestamptz,text)'),
  ('public.get_accountability_score_input()'),

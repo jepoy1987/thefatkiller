@@ -2112,6 +2112,7 @@ export type Database = {
         Args: { target_plan_code: string; target_user_id: string }
         Returns: string
       }
+      admin_mfa_ready: { Args: never; Returns: boolean }
       admin_support_lookup: {
         Args: { p_target_user_id: string; p_case_id: string }
         Returns: Json

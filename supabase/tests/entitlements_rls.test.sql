@@ -9,6 +9,8 @@ insert into auth.users (instance_id,id,aud,role,email,encrypted_password,email_c
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','61616161-6161-4616-8616-616161616161',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','61616161-6161-4616-8616-616161616161','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select is((select count(*)::int from public.plans),3,'authenticated users read the plan catalog');
 select is((select count(*)::int from public.features),14,'authenticated users read feature definitions');
 select is((select count(*)::int from public.plan_entitlements),36,'authenticated users read the plan matrix');
@@ -25,6 +27,8 @@ insert into public.user_subscriptions(user_id,plan_id,status,provider)
 select '61616161-6161-4616-8616-616161616161',id,'active','internal' from public.plans where code='premium';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','61616161-6161-4616-8616-616161616161',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','61616161-6161-4616-8616-616161616161','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select is((select plan_code from public.get_current_entitlements()),'premium','active Premium resolves Premium');
 select ok((select limits->'progress_photos'->'max_active' = 'null'::jsonb from public.get_current_entitlements()),'Premium photo limit is unlimited');
 
@@ -36,16 +40,25 @@ reset role;
 update public.user_subscriptions set status='canceled' where user_id='61616161-6161-4616-8616-616161616161';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','61616161-6161-4616-8616-616161616161',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','61616161-6161-4616-8616-616161616161','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select is((select plan_code from public.get_current_entitlements()),'free','canceled paid access falls back to Free');
 select is((select subscription_status::text from public.get_current_entitlements()),'canceled','fallback retains latest subscription status');
 
 reset role;
 update public.user_roles set role='admin' where user_id='61616161-6161-4616-8616-616161616161';
 update private.admin_operations_config set internal_grants_enabled=true;
+-- Synthetic MFA fixture: models the verified Auth session with an owner-approved factor.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values('00000000-0000-4000-8000-000000000001','61616161-6161-4616-8616-616161616161','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal,created_at,updated_at) values('00000000-0000-4000-8000-000000000002','61616161-6161-4616-8616-616161616161','00000000-0000-4000-8000-000000000001','aal2',now(),now());
+insert into auth.mfa_amr_claims(id,session_id,authentication_method,created_at,updated_at) values(gen_random_uuid(),'00000000-0000-4000-8000-000000000002','totp',now(),now());
+insert into private.admin_mfa_approved_factors(factor_id,operator_id,approved_by) values('00000000-0000-4000-8000-000000000001','61616161-6161-4616-8616-616161616161','62626262-6262-4626-8626-626262626262');
 insert into private.admin_case_grants(operator_id,target_id,approved_by,action,expires_at,plan_code,membership_end) values ('61616161-6161-4616-8616-616161616161','62626262-6262-4626-8626-626262626262','62626262-6262-4626-8626-626262626262','grant_internal_plan',now()+interval '1 hour','coach',now()+interval '7 days');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','61616161-6161-4616-8616-616161616161',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','61616161-6161-4616-8616-616161616161','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select lives_ok($$select public.admin_assign_internal_plan('62626262-6262-4626-8626-626262626262','coach')$$,'verified admin can assign an internal plan');
 select set_config('request.jwt.claim.sub','62626262-6262-4626-8626-626262626262',true);
 select is((select plan_code from public.get_current_entitlements()),'coach','admin assignment resolves Coach for target user');

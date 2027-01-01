@@ -10,12 +10,19 @@ insert into public.coach_client_relationships(id,coach_user_id,client_user_id,st
 insert into public.coaching_privacy_settings(user_id,share_progress,share_nutrition,share_accountability,share_glp1_summary) values('fa3b0000-0000-4000-8000-000000000002',true,true,true,true),('fa3b0000-0000-4000-8000-000000000006',false,false,false,false);
 insert into public.coach_goals(coach_user_id,client_user_id,relationship_id,title,category) values('fa3b0000-0000-4000-8000-000000000003','fa3b0000-0000-4000-8000-000000000002','fa3c0000-0000-4000-8000-000000000001','Synthetic goal','custom');
 insert into public.coach_notes(coach_user_id,client_user_id,relationship_id,note,client_visible) values('fa3b0000-0000-4000-8000-000000000003','fa3b0000-0000-4000-8000-000000000002','fa3c0000-0000-4000-8000-000000000001','Synthetic private note',false),('fa3b0000-0000-4000-8000-000000000003','fa3b0000-0000-4000-8000-000000000002','fa3c0000-0000-4000-8000-000000000001','Synthetic shared note',true);
+-- Synthetic MFA fixture: models the verified Auth session with an owner-approved factor.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values('00000000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000001','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal,created_at,updated_at) values('00000000-0000-4000-8000-000000000002','fa3b0000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','aal2',now(),now());
+insert into auth.mfa_amr_claims(id,session_id,authentication_method,created_at,updated_at) values(gen_random_uuid(),'00000000-0000-4000-8000-000000000002','totp',now(),now());
+insert into private.admin_mfa_approved_factors(factor_id,operator_id,approved_by) values('00000000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000005');
 insert into private.admin_case_grants(id,operator_id,target_id,approved_by,action,expires_at) values('fa3d0000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000002','fa3b0000-0000-4000-8000-000000000005','support_lookup',now()+interval '1 hour');
 insert into private.admin_case_grants(id,operator_id,target_id,approved_by,action,created_at,expires_at) values('fa3d0000-0000-4000-8000-000000000002','fa3b0000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000006','fa3b0000-0000-4000-8000-000000000005','support_lookup',now()-interval '2 hours',now()-interval '1 hour');
 insert into private.admin_case_grants(id,operator_id,target_id,approved_by,action,expires_at,revoked_at) values('fa3d0000-0000-4000-8000-000000000003','fa3b0000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000002','fa3b0000-0000-4000-8000-000000000005','support_lookup',now()+interval '1 hour',now());
 insert into private.admin_case_grants(id,operator_id,target_id,approved_by,action,expires_at,plan_code,membership_end) values('fa3d0000-0000-4000-8000-000000000004','fa3b0000-0000-4000-8000-000000000001','fa3b0000-0000-4000-8000-000000000006','fa3b0000-0000-4000-8000-000000000005','grant_internal_plan',now()+interval '1 hour','coach',now()+interval '7 days');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','fa3b0000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','fa3b0000-0000-4000-8000-000000000001','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select throws_ok($$ select public.get_coach_client_summary('fa3b0000-0000-4000-8000-000000000002') $$,'42501',null,'Admin cannot see arbitrary sensitive summary');
 select throws_ok($$ select * from public.get_coach_dashboard() $$,'42501',null,'Admin cannot aggregate coach dashboard');
 select ok((select count(*)=0 from public.coach_notes) is true,'Admin cannot see private or shared coaching notes');
@@ -81,11 +88,15 @@ select throws_ok($$ select public.get_coach_client_summary('fa3b0000-0000-4000-8
 select throws_ok($$ select public.get_report_context('fa3b0000-0000-4000-8000-000000000002') $$,'42501',null,'Pending deletion denies coach report');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','fa3b0000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','fa3b0000-0000-4000-8000-000000000001','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select throws_ok($$ select public.admin_support_lookup('fa3b0000-0000-4000-8000-000000000002','fa3d0000-0000-4000-8000-000000000001') $$,'42501',null,'Pending deletion denies normal support lookup');
 reset role;
 update private.admin_operations_config set internal_grants_enabled=true;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','fa3b0000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','fa3b0000-0000-4000-8000-000000000001','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select throws_ok($$ select public.admin_assign_internal_plan('fa3b0000-0000-4000-8000-000000000006','premium') $$,'42501',null,'Case cannot authorize different plan');
 select throws_ok($$ select public.admin_assign_internal_plan('fa3b0000-0000-4000-8000-000000000006','coach') $$,'42501',null,'Scoped internal grant cannot replace Stripe');
 reset role;

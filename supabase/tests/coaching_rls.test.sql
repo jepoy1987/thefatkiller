@@ -11,9 +11,16 @@ update public.user_roles set role='admin' where user_id='81111111-1111-4111-8111
 update public.user_roles set role='coach' where user_id in ('82222222-2222-4222-8222-222222222222','83333333-3333-4333-8333-333333333333');
 insert into public.progress_photos(user_id,storage_path) values('84444444-4444-4444-8444-444444444444','84444444-4444-4444-8444-444444444444/test.jpg');
 insert into public.user_subscriptions(user_id,plan_id,status,provider) select u.id,p.id,'active','internal' from (values('82222222-2222-4222-8222-222222222222'::uuid),('83333333-3333-4333-8333-333333333333'::uuid))u(id) cross join public.plans p where p.code='coach';
+-- Synthetic MFA fixture: models the verified Auth session with an owner-approved factor.
+insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values('00000000-0000-4000-8000-000000000001','81111111-1111-4111-8111-111111111111','totp','verified',now(),now());
+insert into auth.sessions(id,user_id,factor_id,aal,created_at,updated_at) values('00000000-0000-4000-8000-000000000002','81111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000001','aal2',now(),now());
+insert into auth.mfa_amr_claims(id,session_id,authentication_method,created_at,updated_at) values(gen_random_uuid(),'00000000-0000-4000-8000-000000000002','totp',now(),now());
+insert into private.admin_mfa_approved_factors(factor_id,operator_id,approved_by) values('00000000-0000-4000-8000-000000000001','81111111-1111-4111-8111-111111111111','83333333-3333-4333-8333-333333333333');
 insert into private.admin_case_grants(operator_id,target_id,approved_by,action,expires_at,coach_id) values ('81111111-1111-4111-8111-111111111111','84444444-4444-4444-8444-444444444444','83333333-3333-4333-8333-333333333333','assign_coach',now()+interval '1 hour','82222222-2222-4222-8222-222222222222');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','81111111-1111-4111-8111-111111111111',true);
+select set_config('request.jwt.claims',jsonb_build_object('sub','81111111-1111-4111-8111-111111111111','aal','aal2','session_id','00000000-0000-4000-8000-000000000002','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now())))))::text,true);
+
 select lives_ok($$select public.admin_assign_coach_client('82222222-2222-4222-8222-222222222222','84444444-4444-4444-8444-444444444444')$$,'Admin assigns relationship');
 select is((select count(*)::int from public.coach_client_relationships),0,'Admin cannot read assigned relationship');
 select set_config('request.jwt.claim.sub','82222222-2222-4222-8222-222222222222',true);
