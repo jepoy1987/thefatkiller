@@ -14,7 +14,7 @@ const maintenanceRoutes = new Set([
   '/api/internal/food-photo-cleanup', '/api/internal/staging-food-photo-cleanup',
 ]);
 export function releaseRouteDecision(path: string, method: string, signedIn: boolean): 'allow' | 'setup' | 'login' | 'member' | 'deny' {
-  if (path === '/api/member/tracking-export' || path === '/api/member/reviewed-export' || path === '/api/member/comprehensive-export') return method === 'POST' ? 'allow' : 'deny';
+  if (path === '/api/member/tracking-export' || path === '/api/member/reviewed-export' || path === '/api/member/comprehensive-export' || path === '/api/member/reviewed-media' || path === '/api/member/redacted-context') return method === 'POST' ? 'allow' : 'deny';
   if (accountRoutes.has(path) || maintenanceRoutes.has(path)) return 'allow';
   if (method !== 'GET' && method !== 'HEAD') return 'deny';
   if (path.startsWith('/api/') || path.startsWith('/nutrition/photo/analyze')) return 'deny';
