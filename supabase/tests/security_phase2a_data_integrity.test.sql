@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.food_logs","public.foods","public.glp1_dose_logs","public.glp1_medication_profiles","public.glp1_symptom_logs","public.saved_meal_items","public.saved_meals","public.user_subscriptions"}'
+\set locked_functions '{"public.has_current_feature","public.log_saved_meal","public.replay_safe_mutation"}'
+\set locked_calls '{"select public.replay_safe_mutation(null::text,null::text,null::jsonb)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 -- Synthetic fixtures only; this script always rolls back.
 -- Run against an isolated migration test database, or an explicitly approved staging transaction.
 begin;
@@ -97,3 +108,5 @@ select throws_ok($$select count(*) from public.food_logs where user_id='fa2a0000
 
 select * from finish(true);
 rollback;
+
+\endif

@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.glp1_dose_logs","public.glp1_medication_profiles","public.glp1_symptom_logs"}'
+\set locked_functions '{"public.has_current_feature"}'
+\set locked_calls '{"select public.has_current_feature(null::text)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 create extension if not exists pgtap;
 set local search_path = public, extensions, auth;
@@ -57,3 +68,5 @@ select throws_ok($$select count(*) from public.glp1_medication_profiles$$,'42501
 
 select * from finish();
 rollback;
+
+\endif

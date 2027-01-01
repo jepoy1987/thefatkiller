@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.user_roles","private.admin_case_audit","private.admin_case_grants","private.admin_mfa_approved_factors"}'
+\set locked_functions '{"public.admin_assign_coach_client","public.admin_assign_internal_plan","public.admin_grant_coach_role","public.admin_mfa_ready","public.admin_support_lookup","private.admin_support_lookup","private.log_admin_operation_failure"}'
+\set locked_calls '{"select public.admin_support_lookup(null::uuid,null::uuid)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 -- Disposable local fixture only. Never run against hosted data.
 begin;
 create extension if not exists pgtap;
@@ -81,3 +92,5 @@ select ok((select uses=1 from private.admin_case_grants where id='fa4c0000-0000-
 select ok((select count(*)=1 from private.admin_case_audit where case_id='fa4c0000-0000-4000-8000-000000000003'),'Only successful call committed success audit');
 select * from finish();
 rollback;
+
+\endif

@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.food_logs","public.workout_sessions","private.mutation_receipts"}'
+\set locked_functions '{"public.replay_safe_mutation","public.training_mutate"}'
+\set locked_calls '{"select public.replay_safe_mutation(null::text,null::text,null::jsonb)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 set local search_path=public,extensions;
 select plan(9);
@@ -21,3 +32,5 @@ select lives_ok($$select public.replay_safe_mutation(floor(extract(epoch from cl
 select is((select count(*)::int from public.workout_sessions),2,'Distinct workout not collapsed');
 select throws_ok($$select public.replay_safe_mutation('1000000000000:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','food_log',current_setting('test.food')::jsonb)$$,'22023',null,'Expired receipt cannot replay after pruning');
 select * from finish();rollback;
+
+\endif

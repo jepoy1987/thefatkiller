@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.water_logs","private.account_deletions","private.mutation_receipts"}'
+\set locked_functions '{"public.account_deletion_ready","public.claim_account_deletions","public.prepare_account_deletion","public.reserve_food_upload","public.reserve_progress_upload"}'
+\set locked_calls '{"select public.reserve_progress_upload(null::text)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 set local search_path=public,extensions;
 select plan(22);
@@ -38,3 +49,5 @@ select ok(not has_function_privilege('authenticated','public.prepare_account_del
 select ok(not public.prepare_account_deletion('a1511111-1111-4111-8111-111111111111',gen_random_uuid()),'Preparation requires current worker lease');
 select * from finish();
 rollback;
+
+\endif

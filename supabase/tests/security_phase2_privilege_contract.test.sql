@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.profiles","public.user_roles"}'
+\set locked_functions '{"public.account_storage_active","public.admin_assign_coach_client","public.admin_assign_internal_plan","public.admin_grant_coach_role","public.admin_mfa_ready","public.admin_support_lookup","public.confirm_food_photo","public.get_accountability_score_input","public.get_client_coaching_summary","public.get_coach_client_summary","public.get_coach_dashboard","public.get_current_app_role","public.get_or_create_conversation","public.get_report_context","public.get_report_data","public.get_weekly_insight_source","public.has_progress_reservation","public.mark_all_notifications_read","public.replay_safe_mutation","public.reserve_progress_upload","public.save_coach_goal","public.save_coach_note","public.save_coaching_privacy","public.send_message","public.set_coach_goal_status","public.set_notification_read","public.update_coach_goal","private.accountability_score_input","private.claim_report_read","private.reminder_features","private.report_context","private.report_period_data","private.reserve_storage","private.valid_food_photo_items","private.weekly_insight_source"}'
+\set locked_calls '{"select public.admin_mfa_ready()"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 -- Local disposable database only. Never run against hosted staging/production.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -103,3 +114,5 @@ select ok(exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relname
  'storage objects retain RLS');
 select * from finish();
 rollback;
+
+\endif

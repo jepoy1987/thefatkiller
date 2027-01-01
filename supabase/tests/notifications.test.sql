@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.notifications","public.reminder_preferences","public.habits","public.food_logs","public.water_logs","public.weight_entries"}'
+\set locked_functions '{"public.generate_due_notifications","public.mark_all_notifications_read","public.notification_unread_count","public.set_notification_read","private.evaluate_due_reminders","private.generate_user_reminders"}'
+\set locked_calls '{"select public.mark_all_notifications_read()"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions,auth;
@@ -129,3 +140,5 @@ reset role;select set_config('qa.other_notification',(select id::text from publi
 select set_config('request.jwt.claim.sub','93333333-3333-4333-8333-333333333333',true);select is((select count(*)::int from public.notifications),0,'Coach relationship grants no notification access');reset role;
 insert into public.notifications(user_id,type,title,message,dedupe_key,created_at,expires_at) values('92222222-2222-4222-8222-222222222222','system','Expired','Expired','expired',now()-interval '3 days',now()-interval '1 day');set local role authenticated;select set_config('request.jwt.claim.sub','92222222-2222-4222-8222-222222222222',true);select is(public.notification_unread_count(),1,'Expired notification excluded from badge');reset role;
 select is((public.generate_due_notifications()->>'errors')::int,0,'Trusted batch runs without errors');select * from finish();rollback;
+
+\endif

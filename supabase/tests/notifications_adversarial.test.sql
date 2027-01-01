@@ -1,3 +1,14 @@
+-- Two-stage release contract: preserve original behavioral assertions on the
+-- pre-lockdown database; prove the deliberately denied surface on the full
+-- tracking-only privacy stack. Both stages are mandatory in the release gate.
+select (to_regclass('private.optional_feature_current') is not null
+ or exists(select 1 from pg_policy where polname='tfk_tracking_only_lockdown')) as tfk_current_contract \gset
+\if :tfk_current_contract
+\set locked_tables '{"public.notifications","public.reminder_preferences"}'
+\set locked_functions '{"public.mark_all_notifications_read","public.set_notification_read","private.generate_user_reminders"}'
+\set locked_calls '{"select public.set_notification_read(null::uuid,false)"}'
+\ir contracts/legacy_tracking_lockdown.sql
+\else
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions,auth;
@@ -62,3 +73,5 @@ select is(public.mark_all_notifications_read(),0,'Admin mark-all affects only ad
 reset role;
 select is((select count(*)::int from public.notifications where user_id='91111111-1111-4111-8111-111111111111' and read_at is not null),0,'Other-owner mark-all leaves rows untouched');
 select * from finish();rollback;
+
+\endif
