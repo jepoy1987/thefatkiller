@@ -68,3 +68,12 @@ test('sharing confirms the existing authenticated write before navigating and pr
   assert.match(form, /Confirmation is taking longer than expected. Do not submit again/);
   assert.match(form, /window\.location\.replace\(result\.href\)/);
 });
+
+test('known plan descriptions do not repeat stale future promises from the database', () => {
+  const page = read('../app/settings/billing/page.tsx');
+  assert.match(page, /description=\{planDescription\(plan.code\)\}/);
+  assert.doesNotMatch(page, /description=\{plan.description/);
+  assert.match(page, /Some tools require configured services/);
+  assert.match(page, /for eligible roles and assigned relationships/);
+  assert.match(page, /Online billing is not connected yet/);
+});
