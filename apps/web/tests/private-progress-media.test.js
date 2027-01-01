@@ -36,6 +36,8 @@ function fixture(overrides = {}) {
     } }; } },
   };
   const context = { exports: {}, Response, require(name) {
+    // Test-only adapter mock exercises the retained media implementation.
+    if (name === '../../../../features/safety/release-boundary') return { legacyFeatureAvailable: () => !overrides.releaseClosed };
     assert.equal(name, '../../../../lib/supabase/server');
     return { createClient: async () => { calls.push(['client']); return client; } };
   } };
@@ -81,4 +83,11 @@ for (const [label,overrides,value,downloaded] of [
   assert.equal(r.headers.get('cache-control'), 'private, no-store, max-age=0');
   assert.equal(await r.text(), '');
   assert.equal(f.calls.some(c => c[0] === 'download'), downloaded);
+});
+
+test('tracking-only release denies the media route before creating a client', async () => {
+  const f = fixture({ releaseClosed: true });
+  const r = await f.get();
+  assert.equal(r.status, 404);
+  assert.deepEqual(f.calls, []);
 });

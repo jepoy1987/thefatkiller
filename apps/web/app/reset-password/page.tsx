@@ -3,7 +3,7 @@ import { SubmitButton } from '../../components/forms/submit-button';
 import { AuthShell } from '../../components/layout/auth-shell';
 import { Alert } from '../../components/ui/alert';
 import { FormField, Input } from '../../components/ui/form';
-import { createClient } from '../../lib/data/client';
+import { createClient } from '../../lib/supabase/server';
 import { requireUser } from '../../lib/data/session';
 import { updateRecoveredPassword } from '../../server/actions/auth';
 import { cookies } from 'next/headers';
