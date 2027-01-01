@@ -49,3 +49,22 @@ test('billing copy no longer marks existing training and coach features future, 
   assert.match(source, /entitlements.features.map/);
   assert.match(source, /matrix.filter/);
 });
+
+test('sharing confirms the existing authenticated write before navigating and preserves the fallback', () => {
+  const action = read('../server/actions/coaching.ts');
+  const body = action.split('export async function confirmCoachingPrivacy')[1].split('export async function updateCoachingPrivacy')[0];
+  assert.match(body, /coachingPrivacySchema\.safeParse/);
+  assert.match(body, /share_glp1_details:false/);
+  assert.match(body, /const user=await requireUser\(supabase\)/);
+  assert.match(body, /upsert\(\{user_id:user\.id,\.\.\.parsed\.data!\}\)/);
+  assert.match(body, /if\(error\) return mutationWriteFailure/);
+  assert.match(body, /return confirmedMutation\('\/coaching\?message='/);
+  assert.doesNotMatch(body, /redirect\(/);
+  assert.match(action, /const result=await confirmCoachingPrivacy\(data\);\s*if\(!result\.ok\) redirectWithError/);
+  const ui = read('../features/coaching/components.tsx');
+  assert.match(ui, /<ConfirmedMutationForm action=\{confirmCoachingPrivacy\} fallbackAction=\{updateCoachingPrivacy\} recoveryHref="\/coaching"/);
+  const form = read('../components/forms/confirmed-mutation-form.tsx');
+  assert.match(form, /if \(locked\.current\) return/);
+  assert.match(form, /Confirmation is taking longer than expected. Do not submit again/);
+  assert.match(form, /window\.location\.replace\(result\.href\)/);
+});
