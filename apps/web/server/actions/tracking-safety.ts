@@ -40,5 +40,9 @@ export async function grantTrackingProcessing(form: FormData) {
 export async function withdrawTrackingProcessing() {
   await mutate('tfk_tracking_processing_choice', { p_policy: null, p_digest: null, p_grant: false });
 }
-export async function completeTrackingSetup() { await mutate('tfk_tracking_complete_setup'); }
+export async function completeTrackingSetup() {
+  const supabase = await client();
+  const { error } = await supabase.rpc('tfk_tracking_complete_setup');
+  redirect(error ? path + '?error=1' : '/member');
+}
 export async function recordTrackingCheckIn() { await mutate('tfk_tracking_record_check_in'); }

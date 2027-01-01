@@ -1,0 +1,117 @@
+-- Local synthetic fixture. No real data or provider calls.
+begin;
+set local search_path=public,extensions,auth;
+select no_plan();
+select is((select count(*) from private.member_review_requests),0::bigint,'No seeded review requests');
+select ok((select relrowsecurity from pg_class where oid='private.member_review_requests'::regclass),'Request table RLS enabled');
+set local role anon;
+select throws_ok($$select public.tfk_member_tracking_export()$$,'42501',null,'Anonymous export denied');
+select throws_ok($$select public.tfk_member_billing_summary()$$,'42501',null,'Anonymous billing denied');
+select throws_ok($$select public.tfk_member_review_choice('privacy_support',true,null,true)$$,'42501',null,'Anonymous request denied');
+reset role;
+set local role service_role;
+select throws_ok($$select public.tfk_member_tracking_export()$$,'42501',null,'Service role cannot invoke member export');
+select throws_ok($$select * from private.member_review_requests$$,'42501',null,'Service role has no direct review access');
+reset role;
+insert into auth.users(id,aud,role,email,raw_app_meta_data,raw_user_meta_data)
+values ('fa760000-0000-4000-8000-000000000001','authenticated','authenticated','member-access-a@example.test','{}','{}'),
+('fa760000-0000-4000-8000-000000000002','authenticated','authenticated','member-access-b@example.test','{}','{}');
+insert into auth.sessions(id,user_id,aal,created_at,updated_at)
+select ('fa761000-0000-4000-8000-00000000000'||n)::uuid,('fa760000-0000-4000-8000-00000000000'||n)::uuid,'aal1',now(),now() from generate_series(1,2) n;
+insert into public.user_subscriptions(user_id,plan_id,status,provider,provider_customer_id,provider_subscription_id,current_period_end)
+select 'fa760000-0000-4000-8000-000000000001',id,'active','stripe','synthetic-customer-private','synthetic-subscription-private',now()+interval '30 days' from public.plans where code='premium';
+insert into public.user_subscriptions(user_id,plan_id,status,provider,updated_at)
+select 'fa760000-0000-4000-8000-000000000001',id,'canceled','manual',now()+interval '1 day' from public.plans where code='free';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','fa760000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"fa760000-0000-4000-8000-000000000001","session_id":"fa761000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select is(public.tfk_tracking_status()->>'stage','policy_unavailable','No approved policy still blocks tracking');
+select throws_ok($$select public.tfk_tracking_record_check_in()$$,'42501',null,'Check-in denied without consent');
+select is(public.tfk_member_billing_summary()->>'status','active','Own recorded status available without eligibility');
+select is(public.tfk_member_billing_summary()->>'kind','current','Own current subscription selected despite newer historical record');
+select is(public.tfk_member_billing_summary()->>'plan','Premium','Current plan preferred over newer canceled history');
+select ok(not (public.tfk_member_billing_summary()::text like '%synthetic-%private%'),'Provider identifiers absent');
+select ok(not (public.tfk_member_billing_summary()?'user_id'),'No legacy identity column');
+select throws_ok($$select provider_customer_id from public.user_subscriptions$$,'42501',null,'Direct legacy billing access remains blocked');
+select throws_ok($$update public.user_subscriptions set cancel_at_period_end=true$$,'42501',null,'Direct billing mutation still denied');
+select is(public.tfk_member_review_status(),'[]'::jsonb,'No requests by default');
+select throws_ok($$select public.tfk_member_review_choice('unapproved',true,null,true)$$,'42501',null,'Only enumerated requests allowed');
+select throws_ok($$select public.tfk_member_review_choice('privacy_support',true,null,false)$$,'42501',null,'No request without confirmation');
+select throws_ok($$select public.tfk_member_review_choice('privacy_support',false,null,true)$$,'42501',null,'Cannot withdraw nonexistent request');
+select ok(public.tfk_member_review_choice('privacy_support',true,null,true),'Unknown age may request privacy support');
+select ok(public.tfk_member_review_choice('privacy_support',true,null,true),'Same-state retry idempotent');
+select is(jsonb_array_length(public.tfk_member_review_status()),1,'Only one request of each kind');
+select is((public.tfk_member_review_status()->0->>'revision')::bigint,1::bigint,'Retry does not increment revision');
+select ok(public.tfk_member_review_choice('cancellation_review',true,null,true),'Cancellation review recorded');
+select is(public.tfk_member_billing_summary()->>'cancelAtPeriodEnd','false','Review does not cancel subscription');
+select throws_ok($$select public.tfk_member_review_choice('privacy_support',false,99,true)$$,'42501',null,'Stale revision denied');
+select ok(public.tfk_member_review_choice('privacy_support',false,1,true),'Explicit withdrawal');
+select throws_ok($$select public.tfk_member_review_choice('privacy_support',true,1,true)$$,'42501',null,'Stale reopen denied');
+select ok(public.tfk_member_review_choice('privacy_support',true,2,true),'Explicit fresh request');
+select throws_ok($$select * from private.member_review_requests$$,'42501',null,'Direct request records denied');
+select is(public.tfk_member_tracking_export()->>'scope','tracking_foundation_only','Export scope fixed');
+select is(public.tfk_member_tracking_export()->>'memberId','fa760000-0000-4000-8000-000000000001','Export is actor scoped');
+select is(public.tfk_member_tracking_export()->'eligibilityAndConsent','null'::jsonb,'No invented age state');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'reviewRequests'),2,'Only own review records included');
+select ok(not(public.tfk_member_tracking_export()?'billing'),'No billing history in tracking export');
+select ok(not(public.tfk_member_tracking_export()::text like '%synthetic-%private%'),'No provider identifiers in export');
+reset role;
+insert into private.tracking_policy_documents(id,age_policy,reference_zone,terms_version,terms_text,privacy_version,privacy_text,processing_version,processing_text)
+values ('fa762000-0000-4000-8000-000000000001','adult-test-v1','UTC','t1','Synthetic terms','p1','Synthetic privacy','c1','Synthetic processing');
+insert into private.tracking_policy_current values(true,'fa762000-0000-4000-8000-000000000001');
+set local role authenticated;
+select ok(public.tfk_tracking_declare_age('1990-01-01'),'Adult declaration');
+select ok(public.tfk_tracking_accept_notices((public.tfk_tracking_status()->>'policyId')::uuid,public.tfk_tracking_status()#>>'{terms,digest}',public.tfk_tracking_status()#>>'{privacy,digest}',true,true),'Notices accepted');
+select ok(public.tfk_tracking_processing_choice((public.tfk_tracking_status()->>'policyId')::uuid,public.tfk_tracking_status()#>>'{processing,digest}',true),'Tracking consent granted');
+select ok(public.tfk_tracking_complete_setup(),'Tracking ready');
+select ok(public.tfk_tracking_record_check_in(),'Check-in recorded');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'checkIns'),1,'Own marker included');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'trackingReceipts'),3,'Exact base receipts included');
+reset role;
+insert into private.optional_feature_documents(id,policy_id,feature,version,notice)
+values('fa763000-0000-4000-8000-000000000001','fa762000-0000-4000-8000-000000000001','weight','v1','Synthetic optional notice');
+insert into private.optional_feature_current(feature,document_id) values('weight','fa763000-0000-4000-8000-000000000001');
+set local role authenticated;
+select ok(public.tfk_optional_feature_choice('weight',(public.tfk_optional_feature_status()->0->>'documentId')::uuid,(public.tfk_optional_feature_status()->0->>'generation')::uuid,public.tfk_optional_feature_status()->0->>'digest',true),'Synthetic separate permission');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'optionalChoices'),1,'Own optional choice included');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'optionalReceipts'),1,'Own optional receipt included');
+select is(public.tfk_optional_feature_status()->0->>'available','false','Export does not activate optional feature');
+select ok(not(public.tfk_member_tracking_export()::text like '%1990-01-01%'),'DOB absent');
+select ok(public.tfk_tracking_processing_choice(null,null,false),'Base tracking withdrawn');
+select throws_ok($$select public.tfk_tracking_record_check_in()$$,'42501',null,'Withdrawal blocks new tracking');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'checkIns'),1,'Export remains available after withdrawal');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'trackingReceipts'),4,'Withdrawal receipt included');
+select set_config('request.jwt.claim.sub','fa760000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"fa760000-0000-4000-8000-000000000002","session_id":"fa761000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select ok(not public.tfk_tracking_declare_age(current_date),'Restricted age');
+select is(public.tfk_member_billing_summary()->>'kind','none','Other account cannot see first subscription');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'checkIns'),0,'Other account cannot see check-ins');
+select is(jsonb_array_length(public.tfk_member_tracking_export()->'reviewRequests'),0,'Other account cannot see requests');
+select ok(public.tfk_member_review_choice('eligibility_review',true,null,true),'Restricted member may request correction');
+select ok(public.tfk_member_review_choice('full_data_access',true,null,true),'Restricted member may request full access');
+select is(public.tfk_member_tracking_export()#>>'{eligibilityAndConsent,ageStatus}','restricted','Restricted member may access own stored status');
+select set_config('request.jwt.claims','{"sub":"fa760000-0000-4000-8000-000000000002","session_id":"fa761000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select throws_ok($$select public.tfk_member_tracking_export()$$,'42501',null,'Borrowed session denied');
+select set_config('request.jwt.claims','{"sub":"fa760000-0000-4000-8000-000000000002","session_id":"fa761000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select ok(public.request_account_deletion('DELETE MY ACCOUNT'),'Restricted member can still request deletion');
+select throws_ok($$select public.tfk_member_tracking_export()$$,'42501',null,'Deletion-pending export denied');
+select throws_ok($$select public.tfk_member_review_choice('billing_support',true,null,true)$$,'42501',null,'Deletion-pending review denied');
+reset role;
+-- synthetic large data: local bound errors, no silent truncation
+insert into private.tracking_check_ins(user_id,recorded_date)
+select 'fa760000-0000-4000-8000-000000000001',current_date-n from generate_series(1,5001)n;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','fa760000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"fa760000-0000-4000-8000-000000000001","session_id":"fa761000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select throws_ok($$select public.tfk_member_tracking_export()$$,'54000',null,'Over-cap export fails without partial disclosure');
+reset role;
+update auth.sessions set not_after=now()-interval '1 minute' where id='fa761000-0000-4000-8000-000000000001';
+set local role authenticated;
+select throws_ok($$select public.tfk_member_review_status()$$,'42501',null,'Expired session cannot read requests');
+select throws_ok($$select public.tfk_member_billing_summary()$$,'42501',null,'Expired session cannot read billing');
+select throws_ok($$select public.tfk_member_tracking_export()$$,'42501',null,'Expired session cannot export');
+reset role;
+delete from auth.users where id='fa760000-0000-4000-8000-000000000001';
+select is((select count(*) from private.member_review_requests where user_id='fa760000-0000-4000-8000-000000000001'),0::bigint,'Identity deletion cascades requests');
+select * from finish();
+rollback;

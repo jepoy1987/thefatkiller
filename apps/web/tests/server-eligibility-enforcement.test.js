@@ -11,9 +11,12 @@ function load(path) {
 const {releaseRouteDecision:decide,legacyFeatureAvailable:legacy}=load('features/safety/release-boundary.ts');
 const {validFeature,parseOptionalNotices:parse}=load('features/safety/optional-consent.ts');
 test('legacy data paths closed regardless of signed-in status or consent',()=>{
-  for(const path of ['/dashboard','/onboarding','/nutrition','/progress','/settings/goals','/glp1','/insights','/coach','/admin/support','/reports','/training','/some-new-route']) {
+  for(const path of ['/onboarding','/nutrition','/progress','/settings/goals','/glp1','/insights','/coach','/admin/support','/reports','/training','/some-new-route']) {
     assert.equal(decide(path,'GET',true),'setup');assert.equal(decide(path,'GET',false),'login');assert.equal(decide(path,'POST',true),'deny');
   }
+  assert.equal(decide('/dashboard','GET',true),'member');
+  assert.equal(decide('/dashboard','GET',false),'login');
+  assert.equal(decide('/dashboard','POST',true),'deny');
   assert.equal(legacy(),false);
 });
 test('account lifecycle and tracking setup remain reachable',()=>{

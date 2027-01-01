@@ -41,13 +41,12 @@ test('existing coach goal edit fields have goal-specific accessible labels and m
   assert.match(source, /name="description" defaultValue=\{g.description\?\?''\} maxLength=\{1000\}/);
 });
 
-test('billing copy no longer marks existing training and coach features future, but billing remains disconnected', () => {
+test('tracking-only billing does not advertise coaching, training or paid feature activation', () => {
   const source = read('../app/settings/billing/page.tsx');
   assert.doesNotMatch(source, /futureFeatures|>Future</);
-  assert.match(source, /Online billing is not connected yet/);
-  assert.match(source, /Coaching requires the appropriate role or an active assigned relationship/);
-  assert.match(source, /entitlements.features.map/);
-  assert.match(source, /matrix.filter/);
+  assert.match(source, /not a live payment-provider check/);
+  assert.match(source, /does not cancel billing or stop charges/);
+  assert.doesNotMatch(source, /entitlements.features.map|matrix.filter|Coaching requires/);
 });
 
 test('sharing confirms the relationship-bound authenticated write before navigating and preserves the fallback', () => {
@@ -71,11 +70,10 @@ test('sharing confirms the relationship-bound authenticated write before navigat
   assert.match(form, /window\.location\.replace\(result\.href\)/);
 });
 
-test('known plan descriptions do not repeat stale future promises from the database', () => {
+test('billing summary does not expose plan descriptions or legacy feature promises', () => {
   const page = read('../app/settings/billing/page.tsx');
-  assert.match(page, /description=\{planDescription\(plan.code\)\}/);
-  assert.doesNotMatch(page, /description=\{plan.description/);
-  assert.match(page, /Some tools require configured services/);
-  assert.match(page, /for eligible roles and assigned relationships/);
-  assert.match(page, /Online billing is not connected yet/);
+  assert.match(page, /tfk_member_billing_summary/);
+  assert.match(page, /parseBillingSummary/);
+  assert.doesNotMatch(page, /planDescription|plan.description|getCurrentEntitlements/);
+  assert.match(page, /No payment can be made or canceled here/);
 });

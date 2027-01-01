@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
   if (decision === 'allow') return response;
   const rejected = decision === 'deny'
     ? new NextResponse(null, { status: 403 })
-    : NextResponse.redirect(new URL(decision === 'setup' ? '/safety/setup' : '/login', request.url));
+    : NextResponse.redirect(new URL(decision === 'setup' ? '/safety/setup' : decision === 'member' ? '/member' : '/login', request.url));
   response.cookies.getAll().forEach(cookie => rejected.cookies.set(cookie));
   rejected.headers.set('Cache-Control', 'private, no-store');
   return rejected;
