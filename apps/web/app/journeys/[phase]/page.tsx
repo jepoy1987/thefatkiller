@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../../lib/data/legacy-page';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppShell } from '../../../components/layout/app-shell';
@@ -14,6 +15,8 @@ import { CurriculumUnavailable, ReviewNotice } from '../../../features/journeys/
 export const dynamic = 'force-dynamic';
 
 export default async function JourneyPage({ params }: { params: Promise<{ phase: string }> }) {
+  requireLegacyPage();
+
   const { allowed, supabase, user } = await requireCurriculumAccess();
   const { phase } = await params;
   const journey = getJourney(phase);

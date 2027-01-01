@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../../../lib/data/legacy-page';
 import { AppShell } from '../../../../components/layout/app-shell';
 import { PageHeader } from '../../../../components/ui/headings';
 import { WorkoutEditor } from '../../../../features/training/editors';
@@ -12,6 +13,8 @@ import { ReviewNotice } from '../../../../features/journeys/components';
 import type { Exercise } from '@tfk/types';
 
 export default async function NewWorkoutPage({ searchParams }: { searchParams: Promise<{ starter?: string }> }) {
+  requireLegacyPage();
+
   const supabase = await createClient(); const access = await requireTrainingAccess(supabase);
   if (!access.allowed) redirect('/training');
   const { starter: starterId } = await searchParams;

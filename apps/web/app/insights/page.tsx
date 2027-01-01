@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../lib/data/legacy-page';
 import Link from 'next/link';
 import { AppShell } from '../../components/layout/app-shell';
 import { PageHeader } from '../../components/ui/headings';
@@ -9,6 +10,8 @@ import { InsightFacts, InsightHistory, InsightResult } from '../../features/insi
 import { GenerateInsightForm } from '../../features/insights/generate-form';
 export const maxDuration=60;
 export default async function InsightsPage(){
+  requireLegacyPage();
+
  const {allowed,input,history}=await getInsightFoundation();
  if(!allowed||!input)return <AppShell active="insights"><div className="grid gap-5"><PageHeader title="Weekly insights" description="Understand your recorded week and choose a practical focus."/><Alert variant="warning">AI insights are not included in your current plan.</Alert><Link href="/settings/billing" className={buttonStyles({className:'w-fit'})}>View plans</Link></div></AppShell>;
  const current=history.find(i=>i.period_start===input.period.start&&i.period_end===input.period.end);

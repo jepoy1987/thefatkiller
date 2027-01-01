@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../lib/data/legacy-page';
 import { TodayInsightCard } from '../../features/insights/components';
 import { TodayTrainingCard } from '../../features/training/components';
 import { AppShell } from '../../components/layout/app-shell';
@@ -10,6 +11,8 @@ import { doseSummary, journalDateTime, weekdayLabels } from '../../features/glp1
 import { Alert } from '../../components/ui/alert';
 
 export default async function DashboardPage(props:{searchParams: Promise<{message?:string}>}) {
+  requireLegacyPage();
+
   const searchParams = await props.searchParams;
   const { dashboard, glp1, coaching, training, insights } = await getDashboardFoundation();
   return <AppShell active="today"><div className="grid gap-5 sm:gap-8">

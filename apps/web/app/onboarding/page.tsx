@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../lib/data/legacy-page';
 import { redirect } from 'next/navigation';
 import { localSafetyFoundationEnabled } from '../../features/safety/foundation';
 import { Alert } from '../../components/ui/alert';
@@ -6,6 +7,8 @@ import { OnboardingForm } from '../../features/onboarding/onboarding-form';
 import { getOnboardingFoundation } from '../../lib/data/dashboard';
 
 export default async function OnboardingPage(props: { searchParams: Promise<{ error?: string }> }) {
+  requireLegacyPage();
+
   if (localSafetyFoundationEnabled(process.env)) redirect('/safety/setup');
   const searchParams = await props.searchParams;
   const { profile } = await getOnboardingFoundation();

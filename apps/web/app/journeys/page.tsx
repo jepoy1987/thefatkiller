@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../lib/data/legacy-page';
 import Link from 'next/link';
 import { AppShell } from '../../components/layout/app-shell';
 import { PageHeader, SectionHeader } from '../../components/ui/headings';
@@ -11,6 +12,8 @@ import { CurriculumUnavailable, ReviewNotice } from '../../features/journeys/com
 export const dynamic = 'force-dynamic';
 
 export default async function JourneysPage() {
+  requireLegacyPage();
+
   const { allowed, supabase, user } = await requireCurriculumAccess();
   const reviewed = allowed ? await getReviewedSteps(supabase, user.id) : [];
   return <AppShell active="journeys"><div className="grid min-w-0 gap-6">

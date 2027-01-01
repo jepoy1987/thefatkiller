@@ -1,3 +1,4 @@
+import { requireLegacyPage } from '../../lib/data/legacy-page';
 import Link from 'next/link';
 import { exerciseCategories, exerciseEquipment } from '@tfk/validation';
 import { AppShell } from '../../components/layout/app-shell';
@@ -16,6 +17,8 @@ import { deleteExercise } from '../../server/actions/training';
 export default async function TrainingPage(
   props: { searchParams: Promise<{ q?: string; category?: string; equipment?: string }> }
 ) {
+  requireLegacyPage();
+
   const searchParams = await props.searchParams;
   const foundation = await getTrainingFoundation(searchParams);
   if (!foundation.data) return <AppShell active="training"><div className="grid gap-5"><PageHeader title="Training" description="Build workouts and track your training with a plan that includes workouts." /><Alert variant="warning">Training is not included in your current plan.</Alert><Link href="/settings/billing" className={buttonStyles({ className: 'w-fit' })}>View plans</Link></div></AppShell>;

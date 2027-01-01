@@ -1,7 +1,10 @@
+import { requireLegacyPage } from '../../../lib/data/legacy-page';
 import { ProfileSettingsForm } from '../../../features/profile/profile-settings-form';
 import { getCurrentProfile } from '../../../lib/data/profile';
 
 export default async function ProfileSettingsPage(props: { searchParams: Promise<{ error?: string; message?: string }> }) {
+  requireLegacyPage();
+
   const searchParams = await props.searchParams;
   const { profile } = await getCurrentProfile();
   return (
