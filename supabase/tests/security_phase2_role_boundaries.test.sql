@@ -47,10 +47,10 @@ select is((select count(*)::int from public.water_logs where user_id='fa2b0000-0
 select lives_ok($$select public.get_report_context(null)$$,'Premium own report allowed');
 select throws_ok($$select public.get_report_context('fa2b0000-0000-4000-8000-000000000001')$$,'42501',null,'Premium cannot request another user report');
 select throws_ok($$select private.training_summary('fa2b0000-0000-4000-8000-000000000001',false)$$,'42501',null,'private training helper rejects other member');
-select throws_ok($$select public.reserve_progress_upload('fa2b0000-0000-4000-8000-000000000001/example.jpg')$$,'22023',null,'cross-owner upload reservation denied');
-select lives_ok($$select public.reserve_progress_upload('fa2b0000-0000-4000-8000-000000000002/example.jpg')$$,'Owner can reserve own progress object');
-select lives_ok($$insert into storage.objects(bucket_id,name) values('progress-photos','fa2b0000-0000-4000-8000-000000000002/example.jpg')$$,'Owner can insert reserved synthetic storage metadata');
-select is((select count(*)::int from storage.objects where bucket_id='progress-photos' and name='fa2b0000-0000-4000-8000-000000000002/example.jpg'),1,'Owner can see own storage metadata');
+select throws_ok($$select public.reserve_progress_upload('fa2b0000-0000-4000-8000-000000000001/b0000000-0000-4000-8000-000000000001.jpg')$$,'22023',null,'cross-owner upload reservation denied');
+select lives_ok($$select public.reserve_progress_upload('fa2b0000-0000-4000-8000-000000000002/a0000000-0000-4000-8000-000000000001.jpg')$$,'Owner can reserve own progress object');
+select lives_ok($$insert into storage.objects(bucket_id,name) values('progress-photos','fa2b0000-0000-4000-8000-000000000002/a0000000-0000-4000-8000-000000000001.jpg')$$,'Owner can insert reserved synthetic storage metadata');
+select is((select count(*)::int from storage.objects where bucket_id='progress-photos' and name='fa2b0000-0000-4000-8000-000000000002/a0000000-0000-4000-8000-000000000001.jpg'),1,'Owner can see own storage metadata');
 
 -- Admin creates the relationship but may not author coaching records or
 -- override the separate report authorization path.
@@ -86,7 +86,7 @@ select ok((select (s->'progress'='null'::jsonb and s->'nutrition'='null'::jsonb
  'Assigned coach summary respects every explicit opt-out');
 select lives_ok($$select public.save_coach_note('fa2b0000-0000-4000-8000-000000000002','Synthetic assigned note',false)$$,'Assigned coach can author own note');
 select is((select count(*)::int from public.water_logs where user_id='fa2b0000-0000-4000-8000-000000000002'),0,'Coach cannot directly read member raw logs');
-select is((select count(*)::int from storage.objects where bucket_id='progress-photos' and name='fa2b0000-0000-4000-8000-000000000002/example.jpg'),0,'Assigned coach cannot see private member storage metadata');
+select is((select count(*)::int from storage.objects where bucket_id='progress-photos' and name='fa2b0000-0000-4000-8000-000000000002/a0000000-0000-4000-8000-000000000001.jpg'),0,'Assigned coach cannot see private member storage metadata');
 select set_config('request.jwt.claim.sub','fa2b0000-0000-4000-8000-000000000004',true);
 select throws_ok($$select public.get_coach_client_summary('fa2b0000-0000-4000-8000-000000000002')$$,'42501',null,'Unassigned coach cannot read summary');
 select throws_ok($$select private.training_summary('fa2b0000-0000-4000-8000-000000000002',true)$$,'42501',null,'Unassigned coach cannot bypass via private training helper');
@@ -95,7 +95,7 @@ select throws_ok($$select public.save_coach_note('fa2b0000-0000-4000-8000-000000
 select set_config('request.jwt.claim.sub','fa2b0000-0000-4000-8000-000000000002',true);
 select lives_ok($$select public.request_account_deletion('DELETE MY ACCOUNT')$$,'Synthetic owner can request deletion');
 select throws_ok($$insert into public.water_logs(user_id,amount_ml) values('fa2b0000-0000-4000-8000-000000000002',250)$$,'42501',null,'Pending deletion blocks stale-token direct write');
-select throws_ok($$select public.reserve_progress_upload('fa2b0000-0000-4000-8000-000000000002/example.jpg')$$,'42501',null,'Pending deletion blocks storage reservation');
+select throws_ok($$select public.reserve_progress_upload('fa2b0000-0000-4000-8000-000000000002/c0000000-0000-4000-8000-000000000001.jpg')$$,'42501',null,'Pending deletion blocks storage reservation');
 select set_config('request.jwt.claim.sub','fa2b0000-0000-4000-8000-000000000003',true);
 select throws_ok($$select public.save_coach_note('fa2b0000-0000-4000-8000-000000000002','Synthetic late note',false)$$,'42501',null,'Coach cannot write for pending-deletion member');
 select set_config('request.jwt.claim.sub','fa2b0000-0000-4000-8000-000000000001',true);

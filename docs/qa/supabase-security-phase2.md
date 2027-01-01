@@ -59,4 +59,30 @@ References: [Supabase database testing](https://supabase.com/docs/reference/cli/
 
 ## Verification status
 
-Static source review only at PR creation. The agent execution workspace has no local Docker, Supabase CLI, or PostgreSQL runtime. Database tests and the above probe are **not run**; no hosted testing substitute permitted. No runtime changes or migrations included. Do not merge or deploy until actual local results and policy decisions are reviewed and the owner explicitly approves any follow-up migration.
+### 2027-01-01 — isolated local database regression: PASS
+
+Tested PR #47's original head `29019dbbb4702495cfd43db4a979ef040d73232d` with a fixture-only correction in this follow-up. All 99 Supabase source blobs were verified against the original GitHub tree before the correction. No app migration, RPC, RLS policy, auth configuration, hosted credentials or worker/scheduler was altered.
+
+- Supabase CLI 3.8.0 resolved pinned native artifacts: Supabase PostgreSQL 15.20.0.012-r0 (server 15.20), Auth v2.200.0-r0, Storage v1.112.34-r0. Both the archive and manifest SHA-256 values for each artifact matched the local CLI lock.
+- Docker is unavailable and Unix-socket binding is denied in this workspace. Instead, initialized the official portable database bundle with its own platform scripts, ran the official Auth migration command and Storage prepare command against the disposable PostgreSQL instance, and connected only over password-protected loopback TCP. No HTTP services, external transports or scheduled workers were started.
+- All **39** repository migrations and seed applied successfully. Used the bundle's real `pg_prove` 3.37, running all 32 SQL files sequentially.
+- First execution: **850/854** assertions passed. Four failures in the new role-boundary suite resulted from the invalid synthetic filename `example.jpg`, which the production-equivalent storage RPC correctly rejects (SQLSTATE 22023). Updated the fixture to valid hexadecimal UUID filenames for owner, cross-owner and pending-deletion checks, without relaxing any database rule.
+- Two fresh post-correction database executions: **32/32 test files, 854/854 assertions, PASS** each. The existing messaging concurrency script additionally passed **3/3** real two-session lock scenarios in each run, using a scratch copy with only its Docker psql transport replaced by loopback psql. The repository concurrency script is unchanged.
+- Compared pre/post row counts for 58 relations total across public/private application tables, auth.users and storage.objects; no changes after pgTAP or concurrency. Local database was stopped after testing. This is a row-count check, not a content checksum.
+
+Representative final output:
+
+```
+All tests successful.
+Files=32, Tests=854
+Result: PASS
+PGTAP_EXIT=0
+All application/auth/storage fixture row counts unchanged
+Messaging concurrency: 3/3 two-session relationship-lock scenarios passed
+All application/auth/storage fixture row counts unchanged after concurrency
+Local database stopped
+```
+
+Managed trigger preflight: the official local database baseline has neither `public.rls_auto_enable()` nor `ensure_rls` (ABSENT / 0). The optional permission-revocation proof was **not run**; no substitute trigger was created. Hosted exposed-schema settings and owner/admin support privacy decision remain pending. Standalone HTTP/Edge worker, hosted scheduler and hosted-only QA scripts were not executed. No changes were made to staging, production, existing previews, retention monitoring or other PRs.
+
+**GO for review of the local database regression evidence. NO-GO for merge/deploy or provider-managed permission changes** until the owner resolves the policy/hosted verification gates. The PR remains a draft.
