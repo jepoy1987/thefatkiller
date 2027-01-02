@@ -12,6 +12,15 @@ export function localBuildDeterminism(app,env=process.env){
     throw Error('Local determinism requires explicit synthetic loopback-only inputs');
   return {
     generateBuildId:async()=>`tfk-local-${app}-${digest}`,
-    experimental:{cpus:1},
+    experimental:{cpus:1,webpackBuildWorker:true},
+    // Avoid build-order-dependent collision resolution in small numeric ID
+    // spaces. Treat even a rare collision as an error in this local experiment.
+    webpack(config,{webpack}){
+      config.optimization.moduleIds=false;
+      config.plugins.push(new webpack.ids.DeterministicModuleIdsPlugin({
+        maxLength:9,fixedLength:true,failOnConflict:true,
+      }));
+      return config;
+    },
   };
 }
